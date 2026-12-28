@@ -1,0 +1,12 @@
+{
+  "name": "ojekku-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OjekKu Simulator — game simulator ojek online Indonesia (Jakarta–Bekasi) di browser",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test test/logic.test.mjs"
+  }
+}
