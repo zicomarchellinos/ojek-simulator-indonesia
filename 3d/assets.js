@@ -55,7 +55,8 @@ function rebuild(s){
  const arr=[],plots=[],lamps=[],hd=['high','ultra'].includes(s.quality);
  actors=[];anchor={x:s.x,z:s.z,quality:s.quality};
  cube(arr,s.x,-.26,s.z,600,.12,600,[.4,.57,.36]);
- const list=city.around(s,hd?175:128);
+ const lod=({low:0,medium:1,high:2,ultra:3})[s.quality]||0;
+ const list=city.around(s,[94,125,155,182][lod]);
  let complex=0,props=0;
  for(const e of list){
   let angle=Math.atan2(e.dx,e.dz);
@@ -73,7 +74,7 @@ function rebuild(s){
    }
    for(let i=0;i<e.len;i+=16){
     const l=Math.min(i+8,e.len*.98),p=city.at(e,l,side*15),k=(e.i*17+i+side+1)%13;
-    const d=city.dist(p,s);if(d>(hd?155:110))continue;
+    const d=city.dist(p,s);if(d>[76,100,135,158][lod])continue;
     if(l>6&&side===1&&i%48===0&&d<83){
      const lamp=city.at(e,l,6.35);
      if(city.nearest(lamp,list).d>5.9&&lamps.every(a=>city.dist(a,lamp)>16)){
@@ -84,7 +85,7 @@ function rebuild(s){
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
-    if((k<5||k===7||k===10)&&d<(hd?100:65)&&complex++<(hd?22:10)){
+    if((k<5||k===7||k===10)&&d<[42,64,86,108][lod]&&complex++<[6,10,17,23][lod]){
      const id=[0,1,4,5,6,7][(e.i+i+k)%6];
      model(arr,id,p,id>=5?6.35:7.7,angle-side*Math.PI/2);
     }
@@ -101,7 +102,7 @@ function rebuild(s){
      for(let y=2;y<height-1;y+=3.3)cube(arr,p.x,y,p.z,10.1,1.43,10.1,[.23,.4,.51]);
      cube(arr,p.x,height-.2,p.z,6,1.45,5,colors.concrete);
      if(k===6&&d<69)model(arr,13,{x:p.x,z:p.z,base:height+1.25},7,angle);
-     if(d<60)for(const m of [-3.3,0,3.3]){
+     if(d<[26,40,55,74][lod])for(const m of [-3.3,0,3.3]){
       cube(arr,p.x+m,0,p.z, .27,height,10.2,[.83,.81,.72]);
       cube(arr,p.x,0,p.z+m,10.2,height,.27,[.83,.81,.72]);
      }
@@ -111,7 +112,7 @@ function rebuild(s){
     }
     if(k%2===0&&city.nearest(q,list).d>7){
      cube(arr,q.x,0,q.z,.37,3,.37,colors.roof);
-     if(d<(hd?85:56))model(arr,8,{x:q.x,z:q.z,base:1.98},15,angle);
+     if(d<[34,48,70,90][lod])model(arr,8,{x:q.x,z:q.z,base:1.98},15,angle);
      else cube(arr,q.x,2.7,q.z,3.4,3,3.4,[.18,.53,.28]);
     }
    }
