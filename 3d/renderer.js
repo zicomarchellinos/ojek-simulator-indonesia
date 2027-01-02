@@ -10,15 +10,15 @@ function createRenderer(gl, canvas) {
   attach(gl.VERTEX_SHADER, `
     attribute vec3 position, tint;
     uniform vec3 camera;
-    uniform float aspect; uniform vec2 axis; varying highp vec3 world;
+    uniform vec3 lens; uniform float aspect; uniform vec2 axis; varying highp vec3 world;
     varying lowp vec3 color;
     void main(){
       vec3 p=position-camera;
       world=position;
       p.xz=vec2(dot(p.xz,vec2(axis.y,-axis.x)),dot(p.xz,axis));
-      float y=p.y*.955+p.z*.296;
-      float z=p.z*.955-p.y*.296;
-      gl_Position=vec4(p.x*1.65/aspect,y*1.65,z*1.003-.32,z);
+      float y=p.y*lens.x+p.z*lens.y;
+      float z=p.z*lens.x-p.y*lens.y;
+      gl_Position=vec4(p.x*lens.z/aspect,y*lens.z,z*1.003-.32,z);
       color=mix(tint,vec3(.69,.84,.9),smoothstep(12.,85.,z));
     }`);
   attach(gl.FRAGMENT_SHADER, `
@@ -37,14 +37,18 @@ function createRenderer(gl, canvas) {
   gl.enable(gl.DEPTH_TEST);
   const axis=gl.getUniformLocation(program,'axis');const camera=gl.getUniformLocation(program,'camera');
   const aspect=gl.getUniformLocation(program,'aspect');
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  for(const [index,name] of ['position','tint'].entries()){
-    const attr=gl.getAttribLocation(program,name);
-    gl.enableVertexAttribArray(attr);
-    gl.vertexAttribPointer(attr,3,gl.FLOAT,false,24,index*12);
+  const lens=gl.getUniformLocation(program,'lens');
+  const bg=gl.createBuffer(),moving=gl.createBuffer();
+  const pos=gl.getAttribLocation(program,'position'),tint=gl.getAttribLocation(program,'tint');
+  gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(tint);
+  let lastScene=null,staticCount=0;
+  function bind(buffer){
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
+    gl.vertexAttribPointer(tint,3,gl.FLOAT,false,24,12);
   }
   let data=new Float32Array(131072);
-  function draw(faces,state){
+  function upload(faces,usage){
     if(data.length<faces.length*36)data=new Float32Array(faces.length*72);
     let n=0;
     for(const {pts,c} of faces){
@@ -53,17 +57,33 @@ function createRenderer(gl, canvas) {
         data[n++]=c[0]; data[n++]=c[1]; data[n++]=c[2];
       }
     }
+    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),usage);
+    return n/6;
+  }
+  function draw(faces,state){
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const lobby=!state.active&&!state.preview;const distance=lobby?Math.max(3.35,2.1*canvas.height/canvas.width):state.preview?Math.max(2.45,1.96*canvas.height/canvas.width):4.15;
-    const angle=!state.active?0:state.heading,dx=Math.sin(angle),dz=Math.cos(angle);
+    const lobby=!state.active&&!state.preview,fp=state.active&&state.fps;
+    const speed=state.speed,angle=state.active?(fp?state.heading:state.chase):0;
+    const dx=Math.sin(angle),dz=Math.cos(angle),aspectRatio=canvas.width/canvas.height;
+    const distance=lobby?Math.max(3.35,2.1/aspectRatio):state.preview?Math.max(2.45,1.96/aspectRatio):fp?-.09:4.12+speed*.48;
+    const pitch=fp ? .105+state.dive*.055:state.active ? .29+.03*state.dive:.30;
+    const height=!state.active ? .81+distance*.31:fp?1.52+state.suspension-.045*state.dive:2.31+.1*speed;
+    const offset=lobby&&aspectRatio>1?distance*.26*aspectRatio:fp?state.lean*.89:0;
+    gl.uniform3f(lens,Math.cos(pitch),Math.sin(pitch),fp?Math.min(1.48,aspectRatio*1.89):1.65-.09*speed);
     gl.uniform2f(axis,dx,dz);
-    gl.uniform3f(camera,state.x-dx*distance-(lobby&&canvas.width>canvas.height?distance*.26*canvas.width/canvas.height:0),!state.active ? .81+distance*.31:2.34,state.z-dz*distance);
-    gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),gl.STREAM_DRAW);
-    gl.drawArrays(gl.TRIANGLES,0,n/6);
+    gl.uniform3f(camera,state.x-dx*distance+dz*offset,height,state.z-dz*distance-dx*offset);
+    bind(bg);
+    if(lastScene!==faces.staticFaces){
+      lastScene=faces.staticFaces;
+      staticCount=upload(lastScene,gl.STATIC_DRAW);
+    }
+    gl.drawArrays(gl.TRIANGLES,0,staticCount);
+    bind(moving);
+    gl.drawArrays(gl.TRIANGLES,0,upload(faces,gl.STREAM_DRAW));
   }
   draw.resize=quality=>{
-    const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2);
+    const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2,Math.sqrt((quality==="low"?880000:2200000)/Math.max(1,canvas.clientWidth*canvas.clientHeight)));
     canvas.width=Math.max(1,canvas.clientWidth*ratio);
     canvas.height=Math.max(1,canvas.clientHeight*ratio);
     gl.viewport(0,0,canvas.width,canvas.height);

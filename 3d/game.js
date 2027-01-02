@@ -1,5 +1,5 @@
 
-(()=>{'use strict';const $=s=>document.querySelector(s),cv=$('#world'),gl=cv.getContext('webgl',{antialias:true,alpha:true,powerPreference:'low-power'});if(!gl){$('#gateInfo').textContent='Browser ini belum mendukung WebGL. Coba Chrome atau browser yang lebih baru.';return}const state={x:0,z:0,speed:0,active:false,order:false,trip:false,cash:120000,fuel:82,energy:94,rating:5,hour:8,min:0,turn:0,signal:0,quality:'low',sound:true,lastOrder:0,tripDist:0};
+(()=>{'use strict';const $=s=>document.querySelector(s),cv=$('#world'),gl=cv.getContext('webgl',{antialias:false,alpha:true,powerPreference:'low-power'});if(!gl){$('#gateInfo').textContent='Browser ini belum mendukung WebGL. Coba Chrome atau browser yang lebih baru.';return}const state={x:0,z:0,speed:0,active:false,order:false,trip:false,cash:120000,fuel:82,energy:94,rating:5,hour:8,min:0,turn:0,signal:0,quality:'low',sound:true,lastOrder:0,tripDist:0};
 const draw=createRenderer(gl,cv);
 function resize(){draw.resize(state.quality)}
 window.addEventListener('resize',resize);
@@ -29,6 +29,13 @@ cv.onpointermove=e=>{
 };
 cv.onlostpointercapture=()=>drag=null;
 function frame(t){
+ if(state.paused||document.hidden||state.phone||state.mapOpen){
+  last=t;
+  if(state.mapOpen)mini(t);
+  motorAudio.tick(state,t);
+  requestAnimationFrame(frame);return;
+ }
+ if(state.quality==='low'&&t-last<31){requestAnimationFrame(frame);return}
  const dt=Math.min(.055,(t-last)/1000);
  last=t;
  if(!state.active&&!state.preview)state.orbit=2.35+.2*Math.sin(t*.0004);
@@ -44,21 +51,17 @@ function frame(t){
 const mini=setupMap(state,save);
 function update(){ $('#cash').textContent='Rp '+Math.round(state.cash).toLocaleString('id-ID');$('#fuel').textContent=Math.round(state.fuel)+'%';$('#energy').textContent=Math.round(state.energy)+'%';$('#rating').textContent='★ '+state.rating.toFixed(1);$('#clock').textContent=String(state.hour).padStart(2,'0')+':'+String(state.min).padStart(2,'0');$('#location').textContent=state.road.e.name||'Simpang '+(state.x>9600?'Bekasi':'Jakarta Timur')}
 function toast(s){let e=$('#toast');e.textContent=s;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1900)}let tick=0;function simulate(){if(state.active&&!state.phone&&!state.mapOpen&&!state.paused){state.min+=1;if(state.min>=60){state.min=0;state.hour=(state.hour+1)%24}if(state.speed>.02){if(state.fuel<0)state.fuel=0}if(state.trip&&state.tripDist>=state.distance-18){state.trip=false;city.navigate(state,null);motorAudio.tone(930,.45);state.cash+=state.fare;record('Order selesai',state.fare);state.rating=Math.min(5,state.rating+.01);state.tripDist=0;toast('Order selesai! +Rp'+state.fare.toLocaleString('id-ID'));$('#order').classList.remove('show');state.order=false;save()}if(!state.trip&&!state.order&&Date.now()-state.lastOrder>12000&&state.fuel>8){city.offer(state);motorAudio.tone(740,.35);$("#fare").textContent="Rp "+state.fare.toLocaleString("id-ID");state.order=true;state.lastOrder=Date.now();$('#order').classList.add('show');$('#route').textContent=state.destination+' • '+(state.distance/1000).toFixed(1)+' km';toast('Ada order baru masuk')}}update();save()}
-function save(){try{localStorage.setItem('ojol3d-save',JSON.stringify({world:state.world,x:state.x,heading:state.heading,destination:state.destination,target:state.target,bank:state.bank,cash:state.cash,fuel:state.fuel,energy:state.energy,rating:state.rating,z:state.z,hour:state.hour,min:state.min,trip:state.trip,tripDist:state.tripDist,fare:state.fare,distance:state.distance}))}catch{}}try{let s=JSON.parse(localStorage.getItem('ojol3d-save'));if(s)Object.assign(state,s)}catch{}city.init(state);setInterval(simulate,1000);
-$('#start').onclick=()=>{$('#lobby').classList.add('hidden');state.active=true;$('.game').classList.remove('menu');$('#mobile').hidden=false;musicMode();toast('Gas pelan-pelan, Bang!');save()};$('#openSettings').onclick=()=>$('#settings').classList.remove('hidden');$('#closeSettings').onclick=()=>$('#settings').classList.add('hidden');$('#quality').onchange=e=>{state.quality=e.target.value;resize()};$('#sound').onchange=e=>state.sound=e.target.checked;$('#openAbout').onclick=()=>$('#about').classList.remove('hidden');$('#closeAbout').onclick=()=>$('#about').classList.add('hidden');$('#accept').onclick=()=>{state.trip=true;state.order=false;state.tripDist=0;$('#order').classList.remove('show');city.navigate(state,city.nodes.get(state.target));toast('Ikuti garis hijau di peta')};$('#decline').onclick=()=>{state.order=false;state.lastOrder=Date.now();$('#order').classList.remove('show');toast('Order ditolak')};$('#rideBtn').onclick=()=>{if(state.fuel<=0){toast('Bensin habis • cari pom bensin');return}state.speed=Math.max(state.speed,.22);toast('Motor mulai melaju')};$('#refuel').onclick=()=>{if(state.fuel>=99){toast('Tangki penuh');return}if(state.cash<20000){toast('Saldo belum cukup');return}state.cash-=20000;record('Bensin',-20000);state.fuel=Math.min(100,state.fuel+45);update();save();toast('Bensin terisi • -Rp20.000')};
+function save(){try{localStorage.setItem('ojol3d-save',JSON.stringify({fps:!!state.fps,travel:state.travel,world:state.world,x:state.x,heading:state.heading,destination:state.destination,target:state.target,bank:state.bank,cash:state.cash,fuel:state.fuel,energy:state.energy,rating:state.rating,z:state.z,hour:state.hour,min:state.min,trip:state.trip,tripDist:state.tripDist,fare:state.fare,distance:state.distance}))}catch{}}try{let s=JSON.parse(localStorage.getItem('ojol3d-save'));if(s)Object.assign(state,s)}catch{}city.init(state);const physics=installDrive(state,save);setInterval(simulate,1000);
+$('#start').onclick=()=>{$('#lobby').classList.add('hidden');state.chase=state.heading;state.active=true;$('.game').classList.remove('menu');$('#mobile').hidden=false;musicMode();toast('Gas pelan-pelan, Bang!');save()};$('#openSettings').onclick=()=>$('#settings').classList.remove('hidden');$('#closeSettings').onclick=()=>$('#settings').classList.add('hidden');$('#quality').onchange=e=>{state.quality=e.target.value;resize()};$('#sound').onchange=e=>state.sound=e.target.checked;$('#openAbout').onclick=()=>$('#about').classList.remove('hidden');$('#closeAbout').onclick=()=>$('#about').classList.add('hidden');$('#accept').onclick=()=>{state.trip=true;state.order=false;state.tripDist=0;$('#order').classList.remove('show');city.navigate(state,city.nodes.get(state.target));toast('Ikuti garis hijau di peta')};$('#decline').onclick=()=>{state.order=false;state.lastOrder=Date.now();$('#order').classList.remove('show');toast('Order ditolak')};$('#rideBtn').onclick=()=>{if(state.fuel<=0)toast('Bensin habis • gunakan isi bensin')};$('#refuel').onclick=()=>{if(state.fuel>=99){toast('Tangki penuh');return}if(state.cash<20000){toast('Saldo belum cukup');return}state.cash-=20000;record('Bensin',-20000);state.fuel=Math.min(100,state.fuel+45);update();save();toast('Bensin terisi • -Rp20.000')};
 let axisX=0,axisY=0;function attachStick(){let s=$('#stick'),k=$('#knob'),rect;function set(e){rect=s.getBoundingClientRect();let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),r=rect.width*.34,m=Math.hypot(dx,dy);if(m>r){dx*=r/m;dy*=r/m}k.style.transform=`translate(${dx}px,${dy}px)`;axisX=dx/r;axisY=-dy/r}function stop(){axisX=axisY=0;k.style.transform=''}s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);set(e)});s.addEventListener('pointermove',e=>{if(s.hasPointerCapture(e.pointerId))set(e)});s.addEventListener('pointerup',stop);s.addEventListener('pointercancel',stop)}attachStick();let keys={};window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-window.addEventListener('blur',()=>{keys={};axisX=axisY=0;state.speed=0});
+window.addEventListener('blur',()=>{state.throttle=false;state.held=false;keys={};axisX=axisY=0;state.speed=0});
 function drive(dt){
- const scale=dt*25;
+ 
  const gas=axisY || Number(Boolean(keys.w||keys.arrowup));
  const steer=axisX || Number(Boolean(keys.d||keys.arrowright))-Number(Boolean(keys.a||keys.arrowleft));
- state.braking=Boolean(state.held||keys.s||keys.arrowdown||gas<-.15);
- state.turn+=(steer-state.turn)*(1-Math.exp(-dt*8));
- state.speed=Math.max(0,Math.min(.95,state.speed+scale*(state.braking?-.085:gas*.035-.006)));
- if(state.fuel<=0)state.speed=0;
- city.step(state,dt,gas);
+ physics(dt,gas,steer,state.held||keys.s||keys.arrowdown);
  $('#fuelPanel').classList.toggle('hidden',!state.station && state.fuel>0);
- $('#rideBtn').textContent=state.trip?Math.max(0,Math.ceil((state.distance-state.tripDist)*1))+' m ↑':Math.round(state.speed*65)+' km/j • Gas';
+
 }
 function signal(el,d){el.onpointerdown=()=>{state.signal=state.signal===d?0:d;$('#left').classList.toggle('active',state.signal===-1);$('#rightBtn').classList.toggle('active',state.signal===1);toast(state.signal?'Sein dinyalakan':'Sein dimatikan')};el.onpointerup=()=>{};el.onpointercancel=()=>{}}signal($('#left'),-1);signal($('#rightBtn'),1);const brakeButton=$('#brake');
 brakeButton.onpointerdown=e=>{brakeButton.setPointerCapture(e.pointerId);state.held=true};
@@ -77,7 +80,7 @@ document.addEventListener('visibilitychange',musicMode);
 function fullscreenChanged(){
  const full=!!(document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode: fullscreen)').matches);
  state.paused=!full;$('#gate').classList.toggle('hidden',full);
- if(!full){state.speed=0;state.held=false;axisX=axisY=0;keys={};$('#enter').textContent='LANJUT LAYAR PENUH';save()}
+ if(!full){state.throttle=false;state.speed=0;state.held=false;axisX=axisY=0;keys={};$('#enter').textContent='LANJUT LAYAR PENUH';save()}
  musicMode();resize();
 }
 document.addEventListener('fullscreenchange',fullscreenChanged);
@@ -93,7 +96,7 @@ $('#enter').onclick=async()=>{
  }catch{$('#gateInfo').textContent='Layar penuh diperlukan. Buka tautan di Chrome Android atau komputer.'}
 };
 $('#pauseGame').onclick=()=>{
- state.active=false;state.speed=0;$('#mobile').hidden=true;
+ state.active=false;state.throttle=false;state.speed=0;state.held=false;state.turn=state.lean=state.wheel=0;$('#mobile').hidden=true;
  $('.game').classList.add('menu');$('#lobby').classList.remove('hidden');
  $('#start').textContent='▶  LANJUT MAIN';musicMode();save();
 };

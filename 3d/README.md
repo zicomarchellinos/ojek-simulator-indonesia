@@ -1,4 +1,4 @@
-# Ojol Nusantara 3D
+# Ojol Nusantara 3D v2.1
 
 [Mainkan dalam layar penuh](https://zicomarchellinos.github.io/ojek-simulator-indonesia/3d/). Ketuk layar untuk mengaktifkan fullscreen dan audio. Browser harus mendukung WebGL dan Fullscreen API. Pilih Pengaturan untuk HD, suara dan musik. Gunakan joystick atau WASD. Ketuk minimap untuk memilih jalan saat tidak mengantar order. Cari SPBU menandai lokasi pengisian. Titik merah adalah akses SPBU. Buka HP untuk melihat order, rekening atau chat keluarga. Uang dan pesan hanya simulasi lokal.
 
@@ -11,3 +11,11 @@ Array streets berisi daftar nama, daftar garis jalan dan koordinat SPBU. Elemen 
 ## Model dan suara
 
 [KayKit City Builder Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) karya Kay Lousberg, CC0. Model building_A_withoutBase, building_B_withoutBase, streetlight dan car_taxi dikonversi dari OBJ dengan warna tekstur dan pencahayaan ke citykit.js. Motor dan pengendara dibuat dengan geometri JavaScript. Musik instrumental orisinal untuk lobi dan berkendara. Suara kendaraan dan notifikasi dibuat dengan Web Audio.
+
+## Berkendara v2.0 dan lalu lintas v2.1
+
+Tahan GAS dan belok menggunakan joystick, atau gunakan W/A/S/D. Tekan REM untuk mengurangi laju. Ketuk ikon kamera atau tekan C untuk berpindah FPS/TPS. Indikator kamera menunjukkan mode aktif. Speedometer menghitung kecepatan dalam km/j dari laju simulasi dan TRIP mencatat perjalanan kumulatif. Kemudi memakai pendekatan model sepeda, dengan batas sudut yang menurun saat laju meningkat.
+
+Motor, angkot, mobil, dan taksi menggunakan ruas OSM di sekitar pemain. Lampu merah, kuning dan hijau memakai siklus lokal dalam game. Posisi, fase lampu, dan jumlah kendaraan tidak mewakili kondisi aktual. Tersedia bantuan pengereman jika kendaraan melintang tepat di jalur. Pengemudi tetap mengatur pengereman sendiri untuk lampu merah.
+
+Mode Ringan membatasi resolusi, jarak gambar, dan jumlah NPC serta menargetkan 30 fps. Mode HD menambah kepadatan lalu lintas dan resolusi. Angka aktual bergantung perangkat.

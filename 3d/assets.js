@@ -16,7 +16,7 @@ function rebuild(s){
  const arr=[],plots=[],lamps=[],hd=s.quality==='high';
  actors=[];anchor={x:s.x,z:s.z,quality:s.quality};
  cube(arr,s.x,-.26,s.z,600,.12,600,[.4,.57,.36]);
- const list=city.around(s,175);
+ const list=city.around(s,hd?175:128);
  for(const e of list){
   let angle=Math.atan2(e.dx,e.dz);
   strip(arr,e,-4,e.len+4,0,7,-.11,[.65,.66,.63]);
@@ -26,7 +26,7 @@ function rebuild(s){
    strip(arr,e,0,e.len,side*5.31,.075,-.028,colors.white);
    for(let i=0;i<e.len;i+=16){
     const l=Math.min(i+8,e.len*.98),p=city.at(e,l,side*15),k=(e.i*17+i+side+1)%13;
-    const d=city.dist(p,s);if(d>155)continue;
+    const d=city.dist(p,s);if(d>(hd?155:110))continue;
     if(l>6&&side===1&&i%48===0&&d<83){
      const lamp=city.at(e,l,6.35);
      if(city.nearest(lamp,list).d>5.9&&lamps.every(a=>city.dist(a,lamp)>16)){
@@ -72,11 +72,9 @@ function rebuild(s){
 }
 function buildScene(s,t){
  if(!anchor||city.dist(anchor,s)>22||anchor.quality!==s.quality)rebuild(s);
- const out=scenery.slice();
- let cars=0;
+ const out=[];
+ if(s.active)traffic.paint(out,s);
  if(!s.preview)for(const e of actors){
-  const l=(t*.006+e.i*7)%e.len,p=city.at(e,l,-2.65);
-  if(city.dist(s,p)<60&&city.dist(s,p)>6&&cars++<3)model(out,3,p,4.2,Math.atan2(e.dx,e.dz));
   const q=city.at(e,(t*.0013+e.i*3)%e.len,6.1);
   if(city.dist(q,s)<55){
    cube(out,q.x,.62,q.z,.43,.74,.33,e.i%2?colors.blue:colors.red);
@@ -86,6 +84,7 @@ function buildScene(s,t){
  }
  if(city.goal&&city.dist(s,city.goal)<100)cube(out,city.goal.x,0,city.goal.z,.52,9,.52,[.58,1,.16]);
  cube(out,s.x,-.047,s.z,.83,.009,1.17,[.1,.14,.15]);
- rider(out,s,t);
+ if(!s.active||!s.fps)rider(out,s,t);
+ out.staticFaces=scenery;
  return out;
 }
