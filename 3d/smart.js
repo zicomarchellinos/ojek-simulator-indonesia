@@ -114,7 +114,14 @@ function installApps(s,screen,show,close,button,save,record,update,media,rp,cloc
     card(String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+forecastAt(m));
    }
   }else if(tab===8){
-   card('Radio Jakarta','h2');
+   card('Radio','h2');
+   const badge=document.createElement('a');
+   badge.href='https://www.radioindonesia.org/?utm_source=widget&utm_medium=player';
+   badge.target='_blank';badge.rel='noopener noreferrer';
+   badge.style.cssText='display:flex;align-items:center;gap:10px;background:#455a64;color:white;padding:10px;border-radius:14px;text-decoration:none;margin-bottom:12px';
+   badge.innerHTML='<img width="48" height="48" style="border-radius:9px" alt="" src="https://static.mytuner.mobi/media/radios-150px/443/gen-fm-987.86862967.png"><span><b>Gen FM 98.7 ↗</b><br><small>Radio Indonesia · tab baru</small></span>';
+   badge.onclick=()=>media.music(-1);
+   screen.append(badge);
    card('Stasiun simulasi · Musik bawaan','small');
    add('98.5 • Kota FM',()=>{media.music(3);show(8)},media.current()===3);
    const volume=document.createElement('input');
