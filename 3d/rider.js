@@ -1,5 +1,5 @@
-function human(out,p,t,shirt,role,walk=0,heading=Math.PI,size=1,base=.05,far=false){
- rider(out,{human:true,active:true,x:p.x,z:p.z,heading,lean:0,speed:0,turn:0,dive:0,shirt,role,walk,size,base,far},t);
+function human(out,p,t,shirt,role,walk=0,heading=Math.PI,size=1,base=.05,far=false,talk=false){
+ rider(out,{talk,human:true,active:true,x:p.x,z:p.z,heading,lean:0,speed:0,turn:0,dive:0,shirt,role,walk,size,base,far},t);
 }
 // Model lokal. Sumbu Z ke depan, Y ke atas. Sudut dalam radian.
 function rider(out,s,t){
@@ -61,7 +61,7 @@ function rider(out,s,t){
     if(veil)ball(d*.126,top+.14,-.005,.035,.175,.124,shirt);
    }
    ball(0,top+.19,.152,.016,.024,.015,skinTone);
-   ball(0,top+.146,.14,.034,.006,.006,[.51,.19,.14]);
+   ball(0,top+.146,.14,.034,s.talk?.015+.009*sin(t*.022):.006,.006,[.51,.19,.14]);
    if(helmet)ball(0,top+.276,.119,.16,.066,.077,glass);
    if(s.role==='driver'){
     ball(0,top-.135,-.129,.105,.105,.022,black);
@@ -115,6 +115,7 @@ function rider(out,s,t){
  rod([.21,.284,-.46],[.227,.37,-.819],.038,silver);
  oval(-.12,.28,-.45,.069,.096,.304,graphite);
  const hip=.86+b, shoulder=1.317+b+breath-.05*brake, reach=.025+brake*.096+v*.05;
+ if(s.parked)rod([-.11,.4,0],[-.355,.016,-.16],.026,graphite);
  if(!s.parked){
  oval(0,hip,-.161,.181,.118,.176,navy);
  shell([[hip,.156,.14,-.16],[hip+.12,.17,.134,-.12],[shoulder-.08,.216,.15,reach-.07],[shoulder,.224,.13,reach-.05],[shoulder+.055,.095,.08,reach-.04]],green,12);
@@ -132,7 +133,7 @@ function rider(out,s,t){
   const a=d*.077;
   rod(pivot([a,.26,.61]),pivot([a,.815+b,.48]),.025,silver);
   rod([d*.19,.61+b,-.59],[d*.2,.56+b,-.29],.012,gold);
-  oval(d*.157,.632+b,-.81,.045,.03,.035,s.signal===d&&Math.floor(t/330)%2?[1,.71,.05]:[.51,.22,.043]);
+  oval(d*.157,.632+b,-.81,.045,.03,.035,(s.hazard||s.signal===d)&&Math.floor(t/330)%2?[1,.71,.05]:[.51,.22,.043]);
   const grip=pivot([d*.316,1.015+b,.398]);
   rod([0,.97+b,.48],grip,.026,black);
   const mirror=pivot([d*.37,1.196+b,.465]);
@@ -145,9 +146,9 @@ function rider(out,s,t){
   rod(elbow,grip,.071,black,.044);
   rod(elbow,elbow.map((q,i)=>q+(grip[i]-q)*.2),.073,lime,.067);
   oval(...grip,.058,.057,.073,black);
-  const down=d<0?s.foot:0;
+  const down=s.reverse?.83+.17*d*sin(s.travel*5):d<0?s.foot:0;
   const knee=[d*(.17+.086*down),.67+b-.138*down,.178-.22*down];
-  const ankle=[d*(.157+.154*down),.414-.318*down,.135-.265*down];
+  const ankle=[d*(.157+.154*down),.414-.318*down,.135-.265*down+(s.reverse?d*.18*sin(s.travel*5):0)];
   rod([d*.102,hip,-.17],knee,.098,navy,.078);
   oval(...knee,.08,.08,.08,navy);
   rod(knee,ankle,.078,navy,.049);

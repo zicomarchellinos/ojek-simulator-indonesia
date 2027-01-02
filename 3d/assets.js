@@ -17,6 +17,7 @@ function drawJakarta(arr,s){
  for(const {site:p,i} of jakarta){
   if(city.dist(s,p)>175)continue;
   const block=(x,y,z,w,h,d,c)=>cube(arr,p.x+x,y,p.z+z,w,h,d,c);
+  if(i>=5){capital(arr,p,i);continue}
   if(!i){
    for(let j=0;j<19;j++){
     const w=Math.sqrt(100-(j-9)**2)*2;
@@ -51,7 +52,7 @@ function drawJakarta(arr,s){
  }
 }
 function rebuild(s){
- const arr=[],plots=[],lamps=[],hd=s.quality==='high';
+ const arr=[],plots=[],lamps=[],hd=['high','ultra'].includes(s.quality);
  actors=[];anchor={x:s.x,z:s.z,quality:s.quality};
  cube(arr,s.x,-.26,s.z,600,.12,600,[.4,.57,.36]);
  const list=city.around(s,hd?175:128);
@@ -79,7 +80,7 @@ function rebuild(s){
       lamps.push(lamp);model(arr,2,lamp,6,angle);
      }
     }
-    if(stalls.some(a=>city.dist(a,p)<12)||jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
+    if(places.some(a=>city.dist(a,p)<14)||stalls.some(a=>city.dist(a,p)<12)||jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
@@ -119,19 +120,20 @@ function rebuild(s){
  }
  for(const station of city.stations)if(city.dist(station,s)<155){
   const p=city.at(station.e,station.t,-9);
+  human(arr,{x:p.x+1.5,z:p.z},0,colors.red,3,0,Math.PI,1,.05,true);
   cube(arr,p.x,3.9,p.z,6,.48,6,[.95,.14,.12]);
   cube(arr,p.x,3.52,p.z,6,.38,6,colors.white);
   cube(arr,p.x,0,p.z,.54,3.6,.54,colors.white);
   cube(arr,p.x,0,p.z,1.5,1.6,1.5,colors.red);
  }
  if(city.dist(s,city.house)<150)exterior(arr);
- drawStalls(arr,s);drawJakarta(arr,s);
+ cityProps(arr,s);drawStalls(arr,s);drawJakarta(arr,s);
  scenery=arr;
 }
 function buildScene(s,t){
  if(!anchor||city.dist(anchor,s)>22||anchor.quality!==s.quality)rebuild(s);
  const out=[];
- if(s.active)traffic.paint(out,s);
+ if(s.active){traffic.paint(out,s);urbanActors(out,s,t)}
  let count=0;
  if(!s.preview)for(const e of actors){
   const q=city.at(e,(t*.0013+e.i*3)%e.len,6.1);
@@ -148,12 +150,20 @@ function buildScene(s,t){
    human(out,{x:x+1,z},t,[.98,.49,.13],'passenger',0,Math.atan2(s.x-x,s.z-z));
   }
  }
+ const az=(s.hour+s.min/60-12)*.23;
+ if(s.sun>.2&&!s.preview){
+  const k=.25+Math.abs(az)*.75;
+  shadow(out,{x:s.x+Math.sin(az)*k,z:s.z+.18},.46,.9+k,az);
+  for(const p of places)if(city.dist(s,p)<60)shadow(out,{x:p.x+Math.sin(az)*k*4,z:p.z},5,4+k*2,az);
+ }
  shadow(out,s,.57,1.04,s.heading);
  if(!s.preview&&s.active)for(const c of traffic.cars)if(city.dist(s,c)<48)shadow(out,c,c.type===3 ? .5:1,c.type===3?1:2.03,c.angle);
  if(s.ped&&s.active){
-  rider(out,{...s,parked:true,turn:0,lean:0,wheel:0},t);
+  rider(out,{...s,parked:true,turn:0,lean:-.115,wheel:0},t);
   shadow(out,s.ped,.32,.32,0);
-  human(out,s.ped,t,[.02,.72,.35],'driver',s.ped.walk,s.ped.heading);
+  const u=s.ped,k=u.blend??1;
+  const body={x:s.x+(u.x-s.x)*k,z:s.z+(u.z-s.z)*k};
+  if(s.helmet!==false)driverRig(out,body,t,u.heading,u.walk,t<s.restUntil?1:1-k,t<s.restUntil);else human(out,body,t,[.02,.72,.35],s.helmet===false?0:'driver',u.walk,u.heading,1,.05+.14*Math.sin(k*Math.PI));
  }else if(!s.active||!s.fps||s.exchange)rider(out,s,t);
  out.staticFaces=scenery;
  return out;

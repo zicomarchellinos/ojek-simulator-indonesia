@@ -15,7 +15,7 @@ const traffic=(()=>{
   const key=Math.floor(p.x/65)*1000+Math.floor(p.z/65);
   if(cells.has(key))continue;
   if(!ways.some(a=>ways.some(b=>Math.abs(a.x*b.z-a.z*b.x)>.63)))continue;
-  cells.set(key,p);signals.set(p,{p,ways,offset:p.id%24});
+  cells.set(key,p);signals.set(p,{p,ways,offset:(p.id%24+24)%24});
  }
  function lamp(p,x,z){
   const l=signals.get(p),axis=l.ways[0];
@@ -93,13 +93,14 @@ const traffic=(()=>{
   for(const p of near){
    const x=p.x-s.x,z=p.z-s.z,d=x*dx+z*dz;
    if(d<5||d>65||Math.abs(x*dz-z*dx)>7||d>=(s.light?.d??Infinity))continue;
-   s.light={value:lamp(p,dx,dz),d};
+   s.light={junction:p,value:lamp(p,dx,dz),d};
   }
   // Rem bantuan jika kendaraan tepat di depan.
   for(const c of fleet){
    const x=c.x-s.x,z=c.z-s.z,f=(s.reverse?-1:1)*(x*dx+z*dz);
    if(f<=0||f>16||Math.abs(x*dz-z*dx)>(c.type===3 ? .77 : 1.22))continue;
    const limit=Math.sqrt(Math.max(0,11*(f-(c.type===3?1.7:3.1))))/18;
+   if(!s.ped&&s.speed>.42&&f<3.3)s.impact=true;
    if(s.speed>limit){s.speed=limit;s.braking=true}
   }
  }
@@ -107,7 +108,17 @@ const traffic=(()=>{
   const lights=[[1,.055,.03],[1,.75,.02],[.03,1,.35]];
   for(const p of near){
    if(dist(s,p)>78)continue;
-   for(const lane of signals.get(p).ways){
+   const lanesHere=signals.get(p).ways;
+   if(dist(s,p)<40){
+    const l=lanesHere[0],phase=(time+signals.get(p).offset)%24;
+    const cop=position(l,11,-6.45);
+    human(out,cop,0,[.7,.72,.59],3,0,Math.atan2(l.z,-l.x),1,.05,true);
+    if(phase>=12&&phase<21){
+     const q=position(l,7,(phase-12)*1.45-6.5);
+     human(out,q,time*1000,colors.yellow,3,1,Math.atan2(l.z,-l.x),1,.05,true);
+    }
+   }
+   for(const lane of lanesHere){
     const q=position(lane,7,5.55),active=lamp(p,lane.x,lane.z);
     cube(out,q.x,-.05,q.z,.115,3.6,.115,colors.dark);
     cube(out,q.x-.32*lane.z,3.37,q.z+.32*lane.x,.75,.12,.75,colors.dark);
@@ -128,6 +139,9 @@ const traffic=(()=>{
     for(let i=start;i<out.length;i++)for(const p of new Set(out[i].pts)){
      const a=p[0],b=p[2];p[0]=c.x+(a+x)*cs+(b+z)*sn;p[2]=c.z+(b+z)*cs-(a+x)*sn;
     }
+   }
+   if(s.sun<.65){
+    for(const x of [-.58,.58])if(c.type!==3)part(x,.59,2.06,.37,.17,.11,[1,.96,.7]);
    }
    if(c.type===3){
     for(const z of [-.55,.55])part(0,0,z,.15,.48,.49,colors.dark);

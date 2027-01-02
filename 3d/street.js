@@ -66,32 +66,36 @@ function installStreet(s,save,update,toast,record,life){
   const p=near(s);s.returning=false;city.navigate(s,{...p.road,site:p,name:'ATM + Warung'});
   el('minimap').click();
  };
- function mount(){
+ function mount(force=false){
+  if(s.ped&&!force){s.ped.mounting=true;s.ped.walk=0;return}
+  s.helmet=true;
   s.ped=null;s.throttle=s.backHeld=s.reverse=false;s.chase=s.heading;
   root.classList.remove('walking');toggle.textContent='Turun motor';
  }
  toggle.onclick=()=>{
   if(s.ped){
+   if(s.ped.mounting)return;
    if(city.dist(s,s.ped)>2.6)return toast('Dekati motor di titik kuning');
+   if(s.helmet===false)return toast('Pakai helm di menu Motor');
    mount();return;
   }
-  if(s.trip||s.order||s.exchange)return toast('Selesaikan atau tolak order dulu');
+  if(s.fueling)return toast('Tunggu pengisian selesai');if(s.trip||s.order||s.exchange)return toast('Selesaikan atau tolak order dulu');
   if(s.speed>.005)return toast('Berhenti dulu untuk turun');
   s.speed=0;s.throttle=s.backHeld=s.reverse=false;
-  s.ped={x:s.x-Math.cos(s.heading),z:s.z+Math.sin(s.heading),heading:s.heading,walk:0};
+  s.engine=false;s.signal=0;s.look=0;s.ped={blend:0,x:s.x-Math.cos(s.heading),z:s.z+Math.sin(s.heading),heading:s.heading,walk:0};
   root.classList.add('walking');toast('Jalan dengan joystick • Motor ditandai kuning');
  };
- dialog.onclose=()=>{s.breakOpen=false};
+ dialog.onclose=()=>{s.market=false;s.breakOpen=false};
  function show(atm,item=-1,message=''){
-  if(!s.ped||range(atm)>3.2)return;
+  if(!s.ped||(!s.market&&range(atm)>3.2))return;
   s.breakOpen=true;dialog.replaceChildren();
   const line=(tag,text,fn)=>{const b=document.createElement(tag);b.textContent=text;if(fn)b.onclick=fn;dialog.append(b)};
   const btn=(text,fn)=>line('button',text,fn);
-  line('h2',atm?'ATM Nusantara':'Warung Bu Sri');
+  line('h2',atm?'ATM Nusantara':s.market?'Kios Nusantara':'Warung Bu Sri');
   line('div','Rekening '+rp(s.cash)+' · Tunai '+rp(s.wallet));
   if(message)line('p',message);
   function pay(method,n){
-   if(!dialog.open||!s.ped||range(atm)>3.2)return;
+   if(!dialog.open||!s.ped||(!s.market&&range(atm)>3.2))return;
    if(!payStreet(s,method,n,record))return show(atm,item,'Saldo '+(method==='cash'?'tunai':'rekening')+' kurang.');
    save();update();life.paint();
    show(atm,-1,atm?rp(n)+' masuk dompet tunai.':snacks[n][0]+' dibayar dengan '+method.toUpperCase()+'.');
@@ -110,12 +114,15 @@ function installStreet(s,save,update,toast,record,life){
  }
  el('atm').onclick=()=>show(true);el('snack').onclick=()=>show(false);
  function walk(dt,x,z){
-  const u=s.ped,m=Math.hypot(x,z),step=dt*2.55/Math.max(1,m);
-  u.walk=Math.min(1,m);
+  const u=s.ped,m=Math.hypot(x,z),step=dt*(s.run?4.6:2.55)/Math.max(1,m);
+  if(u.mounting){u.blend-=dt*2;if(u.blend<=0)mount(true);return}
+  u.blend=Math.min(1,u.blend+dt*2);
+  if(u.blend<1)return;
+  u.walk=Math.min(1,m)*(s.run?1.28:1);
   if(m>.08){
    u.heading=Math.atan2(x,z);
    const q={x:u.x+x*step,z:u.z+z*step};
-   if(city.dist(q,s)<45&&city.dist(q,s)>.64&&city.nearest(q,city.roads).d<11&&
+   if(!places.some(p=>p.name==='Minimarket'&&((Math.abs(q.x-p.x)>4.6&&Math.abs(q.x-p.x)<5.22&&Math.abs(q.z-p.z)<3.3)||(Math.abs(q.x-p.x)<5&&Math.abs(q.z-p.z-3)<.28)))&&city.dist(q,s)<45&&city.dist(q,s)>.64&&city.nearest(q,city.roads).d<14&&
      !stalls.some(p=>Math.abs(q.x-p.x)<2.18&&Math.abs(q.z-p.z)<1.52||city.dist(q,p.atm)<.97)){
     u.x=q.x;u.z=q.z;
    }

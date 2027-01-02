@@ -83,7 +83,7 @@ function installDrive(s,save){
  }
  return (dt,input,steer,brake)=>{
   const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k));
-  const throttle=s.fuel>0?Math.max(0,s.throttle?1:input):0;
+  const throttle=s.engine!==false&&s.fuel>0?Math.max(0,s.throttle?1:input):0;
   if(s.reverse&&(!s.backHeld||throttle||brake||input<-.14))stop();
   const backing=s.backHeld&&!throttle&&!brake&&input>=-.14;
   s.reverse=!!(backing&&(s.reverse||s.speed<.001));
@@ -95,6 +95,7 @@ function installDrive(s,save){
   s.speed=s.reverse?Math.min(.075,s.speed+dt*.09):Math.min(1,Math.max(0,(v+dt*accel)/18));
   if(!s.reverse&&s.fuel<=0&&s.speed<.01)s.speed=0;
   s.turn=smooth(s.turn,Math.abs(steer)<.065?0:steer,steer?7:10);
+  if(!s.reverse)s.speed=Math.min(s.speed,1-(s.damage||0)*.006);
   traffic.tick(s,dt);
   const velocity=(s.reverse?-1:1)*s.speed*18;
   const lock=Math.min(.56,Math.atan(1.25*7.6/(velocity*velocity+1)));

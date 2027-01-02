@@ -17,6 +17,7 @@ function inspect(show){
 $('#inspect').onclick=()=>inspect(true);
 $('#back').onclick=()=>inspect(false);
 cv.onpointerdown=e=>{
+ if(state.active&&!state.indoor&&!state.ped){cv.setPointerCapture(e.pointerId);drag=e.clientX;return}
  if(!state.preview)return;
  cv.setPointerCapture(e.pointerId);
  manual=true;
@@ -24,7 +25,7 @@ cv.onpointerdown=e=>{
 };
 cv.onpointermove=e=>{
  if(drag===null)return;
- state.orbit-=(e.clientX-drag)*.013;
+ if(state.active)state.look=(state.look||0)-(e.clientX-drag)*.011;else state.orbit-=(e.clientX-drag)*.013;
  drag=e.clientX;
 };
 cv.onlostpointercapture=()=>drag=null;
@@ -41,6 +42,7 @@ function frame(t){
  if(!state.active&&!state.preview)state.orbit=2.35+.2*Math.sin(t*.0004);
  if(state.preview&&!manual)state.orbit+=dt*.32;
  weather.frame(t,dt);
+ if(state.active)tour.tick(dt,drag!==null);
  if(state.active&&state.indoor){
   life.walk(dt,axisX||Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)),axisY||Number(!!(keys.w||keys.arrowup))-Number(!!(keys.s||keys.arrowdown)));
   }else if(state.active&&state.ped){
@@ -63,14 +65,16 @@ function simulate(){
  }
  update();save();
 }
-function save(){try{localStorage.setItem('ojol3d-save',JSON.stringify({life:state.life,job:state.job,nextType:state.nextType,completed:state.completed,theme:state.theme,brightness:state.brightness,fps:!!state.fps,travel:state.travel,world:state.world,x:state.x,heading:state.heading,destination:state.destination,target:state.target,bank:state.bank,wallet:state.wallet,cash:state.cash,fuel:state.fuel,energy:state.energy,rating:state.rating,z:state.z,hour:state.hour,min:state.min,trip:state.trip,tripDist:state.tripDist,fare:state.fare,distance:state.distance}))}catch{}}try{let s=JSON.parse(localStorage.getItem('ojol3d-save'));if(s)Object.assign(state,s)}catch{}city.init(state);const physics=installDrive(state,save);setInterval(simulate,1000);
-$('#start').onclick=()=>{$('#lobby').classList.add('hidden');state.chase=state.heading;state.active=true;$('.game').classList.remove('menu');$('#mobile').hidden=false;musicMode();toast(state.indoor?'Selamat datang di rumah':state.trip?'Lanjutkan order':'Berkendara untuk mencari order');save()};$('#openSettings').onclick=()=>$('#settings').classList.remove('hidden');$('#closeSettings').onclick=()=>$('#settings').classList.add('hidden');$('#quality').onchange=e=>{state.quality=e.target.value;resize()};$('#sound').onchange=e=>state.sound=e.target.checked;$('#openAbout').onclick=()=>$('#about').classList.remove('hidden');$('#closeAbout').onclick=()=>$('#about').classList.add('hidden');$('#rideBtn').onclick=()=>{if(state.fuel<=0)toast('Bensin habis • gunakan isi bensin')};$('#refuel').onclick=()=>{if(state.fuel>=99){toast('Tangki penuh');return}if(state.cash<20000){toast('Saldo belum cukup');return}state.cash-=20000;record('Bensin',-20000);state.fuel=Math.min(100,state.fuel+45);update();save();toast('Bensin terisi • -Rp20.000')};
+function save(){try{localStorage.setItem('ojol3d-save',JSON.stringify({quality:state.quality,damage:state.damage,life:state.life,job:state.job,nextType:state.nextType,completed:state.completed,theme:state.theme,brightness:state.brightness,fps:!!state.fps,travel:state.travel,world:state.world,x:state.x,heading:state.heading,destination:state.destination,target:state.target,bank:state.bank,wallet:state.wallet,cash:state.cash,fuel:state.fuel,energy:state.energy,rating:state.rating,z:state.z,hour:state.hour,min:state.min,trip:state.trip,tripDist:state.tripDist,fare:state.fare,distance:state.distance}))}catch{}}try{let s=JSON.parse(localStorage.getItem('ojol3d-save'));if(s)Object.assign(state,s)}catch{}city.init(state);$('#quality').value=state.quality;resize();const physics=installDrive(state,save);setInterval(simulate,1000);
+$('#start').onclick=()=>{$('#lobby').classList.add('hidden');state.chase=state.heading;state.active=true;$('.game').classList.remove('menu');$('#mobile').hidden=false;musicMode();toast(state.indoor?'Selamat datang di rumah':state.trip?'Lanjutkan order':'Berkendara untuk mencari order');save()};$('#openSettings').onclick=()=>$('#settings').classList.remove('hidden');$('#closeSettings').onclick=()=>$('#settings').classList.add('hidden');$('#quality').onchange=e=>{state.quality=e.target.value;resize();save()};$('#sound').onchange=e=>state.sound=e.target.checked;$('#openAbout').onclick=()=>$('#about').classList.remove('hidden');$('#closeAbout').onclick=()=>$('#about').classList.add('hidden');$('#rideBtn').onclick=()=>{if(state.fuel<=0)toast('Bensin habis • gunakan isi bensin')};$('#refuel').onclick=()=>{if(state.fuel>=99){toast('Tangki penuh');return}if(state.cash<20000){toast('Saldo belum cukup');return}state.cash-=20000;record('Bensin',-20000);state.fuel=Math.min(100,state.fuel+45);update();save();toast('Bensin terisi • -Rp20.000')};
 let axisX=0,axisY=0;function attachStick(){let s=$('#stick'),k=$('#knob'),rect;function set(e){rect=s.getBoundingClientRect();let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),r=rect.width*.34,m=Math.hypot(dx,dy);if(m>r){dx*=r/m;dy*=r/m}k.style.transform=`translate(${dx}px,${dy}px)`;axisX=dx/r;axisY=-dy/r}function stop(){axisX=axisY=0;k.style.transform=''}s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);set(e)});s.addEventListener('pointermove',e=>{if(s.hasPointerCapture(e.pointerId))set(e)});s.addEventListener('pointerup',stop);s.addEventListener('pointercancel',stop)}attachStick();let keys={};window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 window.addEventListener('blur',()=>{state.throttle=false;state.held=false;keys={};axisX=axisY=0;state.speed=0});
 function drive(dt){
  
  const gas=axisY || Number(Boolean(keys.w||keys.arrowup));
+ if(gas>.1&&!state.engine&&!state.fueling&&state.fuel)tour.start();
  const steer=axisX || Number(Boolean(keys.d||keys.arrowright))-Number(Boolean(keys.a||keys.arrowleft));
+ if(state.fueling){state.speed=0;state.backHeld=false;state.throttle=false}
  if(state.reverse&&!state.backHeld)state.speed=0;
  if(!state.exchange)physics(dt,gas,steer,state.held||keys.s||keys.arrowdown);
  if(state.returning&&city.goal!==city.house&&city.dist(state,city.house)>17)state.returning=false;
@@ -111,7 +115,7 @@ $('#enter').onclick=async()=>{
  }catch{state.paused=true;$('#gate').classList.remove('hidden');$('#gateInfo').textContent='Layar penuh diperlukan. Buka tautan di Chrome Android atau komputer.'}
 };
 $('#pauseGame').onclick=()=>{
- street.mount();state.active=false;state.throttle=false;state.speed=0;state.held=false;state.turn=state.lean=state.wheel=0;$('#mobile').hidden=true;
+ street.mount(true);state.active=false;state.throttle=false;state.speed=0;state.held=false;state.turn=state.lean=state.wheel=0;$('#mobile').hidden=true;
  $('.game').classList.add('menu');$('#lobby').classList.remove('hidden');
  musicMode();save();
 };
@@ -119,6 +123,7 @@ const record=installPhone(state,save,update);const orders=installOrders(state,sa
 const life=installLife(state,save,update,toast,record);
 const street=installStreet(state,save,update,toast,record,life);
 const weather=installWeather(state);
+const tour=installTour(state,record,toast,save,update);
 life.paint();
 installLobby(state,musicMode);
 $('#fuelPanel').style.opacity='.78';requestAnimationFrame(frame);update();

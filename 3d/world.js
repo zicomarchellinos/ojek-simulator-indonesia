@@ -3,7 +3,9 @@
 const jakarta=[
  ['Bundaran HI',-820,4876,0,24],['Blok M',-1080,3900,0,-23],
  ['Gedung DPR/MPR',-1390,4480,0,25],['Istana Merdeka',-820,5500,0,23],
- ['RSCM',-300,4970,0,22]
+ ['RSCM',-300,4970,0,22],
+ ['Monas',-820,5200,33,0],['GBK',-1200,4200,0,39],
+ ['Kota Tua',-1100,6060,0,25],['Senayan',-1080,4200,32,0]
 ].map(([name,x,z,dx,dz],i)=>({name,x,z,i,site:{x:x+dx,z:z+dz}}));
 function extendCity(names,paths,pumps){
  const id=([x,z])=>x*10000+z;
@@ -19,6 +21,8 @@ function extendCity(names,paths,pumps){
  street('Jalan Diponegoro',[-300,5500],[-300,4970],[-300,4480],[-300,3900],[-1080,3900]);
  street('Jalan Kebon Kacang',circle[12],[-1390,4900]);
  street('Koridor Salemba',[-100,5300],[-100,4970],[2,4507]);
+ street('Jalan Pintu Satu Senayan',[-1080,4200],[-1200,4200],[-1390,4200],[-1390,4480]);
+ street('Jalan Gajah Mada',[-1390,5500],[-1390,6060],[-1100,6060],[-820,6060],[-820,5500]);
  pumps.push([-570,4900],[-1080,4200]);
 }
 const city=(()=>{
@@ -91,6 +95,7 @@ const city=(()=>{
   if(dist(s,center)>38){center={x:s.x,z:s.z};cache=around(s,185)}
   s.road=nearest(s,cache);
   if(s.road.d>5.1){
+   if(s.speed>.53&&Math.abs(s.road.dx*Math.cos(s.heading)-s.road.dz*Math.sin(s.heading))>.5)s.impact=true;
    s.x=s.road.x+(s.x-s.road.x)*5.1/s.road.d;s.z=s.road.z+(s.z-s.road.z)*5.1/s.road.d;
    s.speed*=.89;
   }
@@ -122,7 +127,7 @@ function setupMap(s,save){
  const c=document.querySelector('#minimap'),ctx=c.getContext('2d'),box=c.parentNode;
  let big=false,scale=1,cx,cz;
  const panel=document.createElement('div');
- panel.style.cssText='position:absolute;top:5px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center';
+ panel.style.cssText='max-height:38%;overflow:auto;position:absolute;top:5px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center';
  for(const p of jakarta){
   const b=document.createElement('button');
   b.style.cssText='background:#006445;color:white;border:1px solid #85edbc;border-radius:12px;padding:7px;font:bold 12px system-ui';
