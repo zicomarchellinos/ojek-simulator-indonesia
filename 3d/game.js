@@ -52,7 +52,7 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 const mini=setupMap(state,save);
-function update(){ $('#cash').textContent='Rp '+Math.round(state.cash).toLocaleString('id-ID');$('#fuel').textContent=Math.round(state.fuel)+'%';$('#energy').textContent=Math.round(state.energy)+'%';$('#rating').textContent='★ '+state.rating.toFixed(1);$('#clock').textContent=String(state.hour).padStart(2,'0')+':'+String(state.min).padStart(2,'0');$('#location').textContent=state.road.e.name||'Simpang '+(state.x>9600?'Bekasi':'Jakarta Timur')}
+function update(){ $('#cash').textContent='Rp '+Math.round(state.cash).toLocaleString('id-ID');$('#fuel').textContent=Math.round(state.fuel)+'%';$('#energy').textContent=Math.round(state.energy)+'%';$('#rating').textContent='★ '+state.rating.toFixed(1);$('#clock').textContent=String(state.hour).padStart(2,'0')+':'+String(state.min).padStart(2,'0');$('#location').textContent=jakarta.find(p=>city.dist(state,p)<55)?.name||city.goal?.name||state.road.e.name||'Simpang '+(state.x>9600?'Bekasi':'Jakarta Timur')}
 function toast(s){let e=$('#toast');e.textContent=s;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1900)}
 function simulate(){
  if(state.active&&!state.phone&&!state.mapOpen&&!state.breakOpen&&!state.paused){
@@ -69,6 +69,7 @@ function drive(dt){
  
  const gas=axisY || Number(Boolean(keys.w||keys.arrowup));
  const steer=axisX || Number(Boolean(keys.d||keys.arrowright))-Number(Boolean(keys.a||keys.arrowleft));
+ if(state.reverse&&!state.backHeld)state.speed=0;
  if(!state.exchange)physics(dt,gas,steer,state.held||keys.s||keys.arrowdown);
  if(state.returning&&city.goal!==city.house&&city.dist(state,city.house)>17)state.returning=false;
  orders.tick(dt);
@@ -119,3 +120,4 @@ life.paint();
 installLobby(state,musicMode);
 $('#fuelPanel').style.opacity='.78';requestAnimationFrame(frame);update();
 })();
+

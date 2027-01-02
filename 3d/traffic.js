@@ -97,7 +97,7 @@ const traffic=(()=>{
   }
   // Rem bantuan jika kendaraan tepat di depan.
   for(const c of fleet){
-   const x=c.x-s.x,z=c.z-s.z,f=x*dx+z*dz;
+   const x=c.x-s.x,z=c.z-s.z,f=(s.reverse?-1:1)*(x*dx+z*dz);
    if(f<=0||f>16||Math.abs(x*dz-z*dx)>(c.type===3 ? .77 : 1.22))continue;
    const limit=Math.sqrt(Math.max(0,11*(f-(c.type===3?1.7:3.1))))/18;
    if(s.speed>limit){s.speed=limit;s.braking=true}
@@ -157,3 +157,4 @@ const traffic=(()=>{
  }
  return {tick,paint,get cars(){return fleet}};
 })();
+

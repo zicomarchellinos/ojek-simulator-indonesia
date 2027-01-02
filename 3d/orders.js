@@ -28,7 +28,7 @@ function installOrders(s,save,update,toast,record){
  }
  resetSearch();
  function offer(){
-  if(s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
+  if(s.reverse||city.goal?.site&&city.goal?.name||s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
   const first=nearby(s.road.node,51,85,s.heading);
   if(!first)return;
   const a=first.node,second=nearby(a,120,235,Math.atan2(a.x-s.x,a.z-s.z));
@@ -109,3 +109,4 @@ function installOrders(s,save,update,toast,record){
  paint();
  return {tick,offer};
 }
+
