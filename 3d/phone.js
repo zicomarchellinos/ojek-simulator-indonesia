@@ -44,8 +44,9 @@ function installPhone(s,save,update,media){
  const apps=['Driver','Rekening','WhatsApp','Setelan'];
  const paths=['M12 22Q4 13 4 9a8 8 0 1 1 16 0Q20 13 12 22M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M2 8L12 2L22 8ZM5 11V19M12 11V19M19 11V19M2 22H22','M4 17A10 10 0 1 1 8 21L2 22ZM8 7Q9 15 17 16L18 13L15 12L13 13L10 10L11 8Z','M3 6H21M3 12H21M3 18H21M7 3V9M16 9V15M9 15V21'];
  const icons=['#00ae72','#3675f5','#10bd58','#747f94'];
- apps.push('Maps','Kamera','Galeri','Cuaca','Musik','Toko','Telepon');
+ apps.push('Maps','Kamera','Galeri','Cuaca','Radio','Toko','Telepon');
  paths.push('M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22','M2 6H7L9 3H15L17 6H22V21H2ZM7 13A5 5 0 1 0 17 13A5 5 0 1 0 7 13','M3 3H21V21H3ZM3 17L10 10L15 15L18 12L21 15M16 7H18','M6 11A5 5 0 1 1 15 7M6 20A4 4 0 0 1 6 12A6 6 0 0 1 18 12A4 4 0 0 1 18 20Z','M8 18V5L20 2V15M8 18A3 3 0 1 1 2 18A3 3 0 0 1 8 18M20 15A3 3 0 1 1 14 15A3 3 0 1 1 20 15','M3 7H21L22 22H2ZM8 10V6A4 4 0 1 1 16 6V10','M4 3H9L10 8L7 10Q9 15 14 17L16 14L21 15V20Q5 22 3 4Z');
+ paths[8]='M3 8L19 2M3 8H21V21H3ZM6 12H18M6 16H10M6 18H10M15 17a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0';
  icons.push('#238268','#344359','#db487a','#2f94e9','#7948c4','#de762b','#17b557');
  const extra=installApps(s,screen,show,close,button,save,record,update,media,rp,clock);
  const phone=el('phone');
