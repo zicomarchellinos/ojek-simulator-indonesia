@@ -145,7 +145,7 @@ function installPhone(s,save,update,media){
     if(s.order)for(const id of ['accept','decline'])button(screen,id==='accept'?'Ambil order':'Tolak',()=>{el(id).click();render()},id==='accept');
     if(s.trip)button(screen,'Lihat rute',()=>{close();el('minimap').click()},true);
    }else{
-    button(screen,s.offline?'Mulai online':'Jeda order',()=>{s.offline=!s.offline;s.searchMeters=0;save();render()},true);
+    if(s.explore)screen.append('Jelajah Bebas • Kembali ke karier dari lobi untuk menerima order.');else button(screen,s.offline?'Mulai online':'Jeda order',()=>{s.offline=!s.offline;s.searchMeters=0;save();render()},true);
     if(!s.offline)screen.append('Berkendara 60–100 m untuk mencari order sekitar.');
    }
    const stats=document.createElement('article');

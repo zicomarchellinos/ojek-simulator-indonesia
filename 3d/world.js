@@ -7,8 +7,10 @@ const jakarta=[
  ['Monas',-820,5200,33,0],['GBK',-1200,4200,0,39],
  ['Kota Tua',-1100,6060,0,25],['Senayan',-1080,4200,32,0]
 ].map(([name,x,z,dx,dz],i)=>({name,x,z,i,site:{x:x+dx,z:z+dz}}));
+const gates=[[2868,8,'Jakarta'],[9828,6,'Bekasi'],[15522,1,'Cikarang']];
+const canToll=s=>s.vehicle==='car'&&!s.order&&!s.trip;
 function extendCity(names,paths,pumps){
- const id=([x,z])=>x*10000+z;
+ const id=([x,z])=>z<0?1e9+x*10000-z:x*10000+z;
  const street=(name,...points)=>paths.push([names.push(name)-1,...points.map(id)]);
  const circle=Array.from({length:16},(_,i)=>[-820+Math.round(24*Math.sin(i*Math.PI/8)),4900+Math.round(24*Math.cos(i*Math.PI/8))]);
  street('Bundaran HI',...circle,circle[0]);
@@ -23,6 +25,9 @@ function extendCity(names,paths,pumps){
  street('Koridor Salemba',[-100,5300],[-100,4970],[2,4507]);
  street('Jalan Pintu Satu Senayan',[-1080,4200],[-1200,4200],[-1390,4200],[-1390,4480]);
  street('Jalan Gajah Mada',[-1390,5500],[-1390,6060],[-1100,6060],[-820,6060],[-820,5500]);
+ // Jalur simulasi, ditambahkan setelah ruas kota agar ID lama tetap stabil.
+ for(const [x,z,name] of gates)street('Tol GT '+name,[x,z],[x,-70],[x,-170],...(x===2868?[[2880,-200],[2910,-220]]:[[x,-220]]));
+ street('Tol Jakarta–Cikampek',[2910,-220],[9828,-220],[15522,-220],[17900,-220],[17945,-205],[17960,-170],[17945,-135],[17900,-120],[17855,-135],[17840,-170],[17855,-205],[17900,-220]);
  pumps.push([-570,4900],[-1080,4200]);
 }
 const city=(()=>{
@@ -30,7 +35,7 @@ const city=(()=>{
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  extendCity(names,paths,pumps);
  function point(id){
-  if(!nodes.has(id))nodes.set(id,{id,x:Math.floor(id/10000),z:((id%10000)+10000)%10000,links:[]});
+  if(!nodes.has(id))nodes.set(id,{id,x:Math.floor((id>=1e9?id-1e9:id)/10000),z:id>=1e9?-(id%10000):((id%10000)+10000)%10000,links:[]});
   return nodes.get(id);
  }
  let nextId=-1;
@@ -44,7 +49,8 @@ const city=(()=>{
   if(!len)continue;
   const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
   const e={a,b,len,dx,dz,name:names[row[0]],i:edges.length};
-  edges.push(e);a.links.push([b,len]);b.links.push([a,len]);
+  e.toll=e.name.startsWith('Tol ');
+  edges.push(e);a.links.push([b,len,e.toll]);b.links.push([a,len,e.toll]);
   for(let k=0;k<=Math.ceil(len/28);k++){
    const f=Math.min(len,k*28),key=Math.floor((a.x+dx*f)/80)*1000+Math.floor((a.z+dz*f)/80);
    if(!bins.has(key))bins.set(key,new Set());
@@ -83,7 +89,7 @@ const city=(()=>{
   while(queue.length){
    queue.sort((a,b)=>cost.get(b)-cost.get(a));
    const u=queue.pop();if(u===to)break;
-   for(const [v,len] of u.links){
+   for(const [v,len,toll] of u.links){if(toll&&!canToll(s))continue;
     const d=cost.get(u)+len;
     if(d<(cost.get(v)??Infinity)){cost.set(v,d);prev.set(v,u);queue.push(v)}
    }
@@ -93,8 +99,8 @@ const city=(()=>{
  }
  function refresh(s){
   if(dist(s,center)>38){center={x:s.x,z:s.z};cache=around(s,185)}
-  s.road=nearest(s,cache);
-  const edge=s.vehicle==='car'?4.62:5.1;
+  s.road=nearest(s,canToll(s)?cache:cache.filter(e=>!e.toll));
+  const edge=s.road.e.toll?7:s.vehicle==='car'?4.62:5.1;
   if(s.road.d>edge){
    if(s.speed>.53&&Math.abs(s.road.dx*Math.cos(s.heading)-s.road.dz*Math.sin(s.heading))>.5)s.impact=true;
    s.x=s.road.x+(s.x-s.road.x)*edge/s.road.d;s.z=s.road.z+(s.z-s.road.z)*edge/s.road.d;
@@ -117,7 +123,7 @@ const city=(()=>{
   const moved=Math.hypot(s.x-startX,s.z-startZ);
   s.travel=(s.travel||0)+moved;
   if(!s.reverse&&!s.trip&&!s.order&&!s.returning&&s.speed>.07)s.searchMeters+=moved;
-  s.fuel=Math.max(0,s.fuel-moved*(s.vehicle==='car'?.005:.003));s.energy=Math.max(0,s.energy-moved*.001);
+  if(s.explore){s.fuel=s.energy=100}else {s.fuel=Math.max(0,s.fuel-moved*(s.vehicle==='car'?.005:.003));s.energy=Math.max(0,s.energy-moved*.001);}
   if(s.trip)s.tripDist=s.distance-dist(s,goal||nodes.get(s.target));
   else if(goal&&dist(s,goal)<15)navigate(s,null);
  }
@@ -139,13 +145,30 @@ function setupMap(s,save){
   };
   panel.append(b);
  }
+ const tollButtons=[];
+ for(const [x,z,name] of [...gates,[17900,-120,'Cikampek']]){
+  const b=document.createElement('button');
+  b.textContent='GT '+name;
+  b.style.cssText='background:#164e85;color:white;border:1px solid #81caff;border-radius:12px;padding:7px;font:bold 12px system-ui';
+  b.onclick=()=>{
+   if(!canToll(s)||s.ped||s.indoor)return;
+   s.returning=false;
+   if(s.explore&&x===2868){
+    city.navigate(s,null);
+    Object.assign(s,{x:2871,z:-21,heading:Math.PI,chase:Math.PI,speed:0,yawRate:0});
+    city.refresh(s);save();
+   }else city.navigate(s,city.nearest({x,z:z<0?z:-70}));
+   big=s.mapOpen=false;box.classList.remove('big');
+  };
+  panel.append(b);tollButtons.push(b);
+ }
  panel.style.display='none';box.append(panel);
  box.title='Ketuk untuk melihat peta kota';
  c.onclick=e=>{
   if(big&&!s.trip&&e.detail!==0){
    const r=c.getBoundingClientRect();
    const p=city.nearest({x:cx+(e.clientX-r.left-r.width/2)/scale,z:cz-(e.clientY-r.top-r.height/2)/scale});
-   if(p.d<550)city.navigate(s,p);
+   if(p.d<550&&(!p.e.toll||canToll(s)))city.navigate(s,p);
   }
   big=!big;s.mapOpen=big;box.classList.toggle('big',big);s.speed=0;
  };
@@ -164,14 +187,21 @@ function setupMap(s,save){
   if(c.width!==w*2||c.height!==h*2){c.width=w*2;c.height=h*2}
   const g=ctx;g.setTransform(2,0,0,2,0,0);
   g.fillStyle='#142e33';g.fillRect(0,0,w,h);
-  scale=big?Math.min(w/20400,h/11000):w/(s.ped?65:440);
-  cx=big?7970:(s.ped||s).x;cz=big?4250:(s.ped||s).z;
+  scale=big?Math.min(w/21600,h/11800):w/(s.ped?65:440);
+  cx=big?8250:(s.ped||s).x;cz=big?4250:(s.ped||s).z;
   const x=p=>w/2+(p.x-cx)*scale,y=p=>h/2-(p.z-cz)*scale;
   g.lineCap='round';g.lineJoin='round';g.beginPath();
   for(const e of big?city.edges:city.around(s,340)){
    g.moveTo(x(e.a),y(e.a));g.lineTo(x(e.b),y(e.b));
   }
   g.lineWidth=big?1.3:4;g.strokeStyle='#77939a';g.stroke();
+  if(big){
+   for(const b of tollButtons)b.hidden=!canToll(s)||!!s.ped||!!s.indoor;
+   tollButtons[0].textContent=s.explore?'Pindah ke GT Jakarta':'GT Jakarta';
+  }
+  g.beginPath();
+  for(const e of big?city.edges:city.roads)if(e.toll){g.moveTo(x(e.a),y(e.a));g.lineTo(x(e.b),y(e.b))}
+  g.strokeStyle='#49c8ff';g.lineWidth=big?3:6;g.stroke();
   panel.style.display=big?'flex':'none';
   for(const p of jakarta){
    const a=x(p),b=y(p);
@@ -205,7 +235,7 @@ function setupMap(s,save){
   g.fillStyle='white';g.font='bold 11px system-ui';
   if(big){
    g.fillText('JAKARTA',8,h-28);g.fillText('BEKASI',w-62,h-28);
-   g.fillText(s.trip?'Ketuk untuk tutup':'Ketuk jalan untuk navigasi • Merah = SPBU',9,h-10);
+   g.fillText(s.trip?'Ketuk untuk tutup':'Biru = Tol mobil • Merah = SPBU',9,h-10);
   }else g.fillText('U ↑',6,13);
  };
 }

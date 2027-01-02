@@ -1,5 +1,8 @@
 
 (()=>{'use strict';const $=s=>document.querySelector(s),cv=$('#world'),gl=cv.getContext('webgl',{antialias:false,alpha:true,powerPreference:'low-power'});if(!gl){$('#gateInfo').textContent='Browser ini belum mendukung WebGL. Coba Chrome atau browser yang lebih baru.';return}const state={x:0,z:0,speed:0,active:false,order:false,trip:false,cash:120000,fuel:82,energy:94,rating:5,hour:8,min:0,turn:0,signal:0,quality:'low',sound:true,lastOrder:0,tripDist:0};
+const explore=new URLSearchParams(location.search).get('mode')==='jelajah';
+const saveKey=explore?'narik-explore-car':'ojol3d-save';
+if(explore)Object.assign(state,{explore:true,vehicle:'car',world:1,x:2871,z:-21,heading:Math.PI,offline:true,fuel:100,energy:100});
 const draw=createRenderer(gl,cv);
 function resize(){draw.resize(state.quality)}
 window.addEventListener('resize',resize);
@@ -56,7 +59,7 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 const mini=setupMap(state,save);
-function update(){ $('.right .panel h3').textContent=state.vehicle==='car'?'Driver Mobil':'Driver Motor';$('.right .panel .muted').textContent='Level '+(1+Math.floor((state.completed||0)/10))+(state.offline?' • Offline':' • Online'); $('#cash').textContent='Rp '+Math.round(state.cash).toLocaleString('id-ID');$('#fuel').textContent=Math.round(state.fuel)+'%';$('#energy').textContent=Math.round(state.energy)+'%';$('#rating').textContent='★ '+state.rating.toFixed(1);$('#clock').textContent=String(state.hour).padStart(2,'0')+':'+String(state.min).padStart(2,'0');$('#location').textContent=jakarta.find(p=>city.dist(state,p)<55)?.name||city.goal?.name||state.road.e.name||'Simpang '+(state.x>9600?'Bekasi':'Jakarta Timur')}
+function update(){ $('.right .panel h3').textContent=state.explore?'Jelajah MPV':state.vehicle==='car'?'Driver Mobil':'Driver Motor';$('.right .panel .muted').textContent='Level '+(1+Math.floor((state.completed||0)/10))+(state.offline?' • Offline':' • Online'); $('#cash').textContent='Rp '+Math.round(state.cash).toLocaleString('id-ID');$('#fuel').textContent=Math.round(state.fuel)+'%';$('#energy').textContent=Math.round(state.energy)+'%';$('#rating').textContent='★ '+state.rating.toFixed(1);$('#clock').textContent=String(state.hour).padStart(2,'0')+':'+String(state.min).padStart(2,'0');$('#location').textContent=jakarta.find(p=>city.dist(state,p)<55)?.name||city.goal?.name||state.road.e.name||'Simpang '+(state.x>9600?'Bekasi':'Jakarta Timur')}
 function toast(s){let e=$('#toast');e.textContent=s;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1900)}
 function simulate(){
  if(state.active&&!state.phone&&!state.mapOpen&&!state.breakOpen&&!state.paused){
@@ -65,7 +68,7 @@ function simulate(){
  }
  update();save();
 }
-function save(){try{localStorage.setItem('ojol3d-save',JSON.stringify({vehicle:state.vehicle,fleet:state.fleet,gear:state.gear,track:state.track,offline:state.offline,navVoice:state.navVoice,quality:state.quality,damage:state.damage,life:state.life,job:state.job,nextType:state.nextType,completed:state.completed,theme:state.theme,brightness:state.brightness,fps:!!state.fps,travel:state.travel,world:state.world,x:state.x,heading:state.heading,destination:state.destination,target:state.target,bank:state.bank,wallet:state.wallet,cash:state.cash,fuel:state.fuel,energy:state.energy,rating:state.rating,z:state.z,hour:state.hour,min:state.min,trip:state.trip,tripDist:state.tripDist,fare:state.fare,distance:state.distance}))}catch{}}try{let s=JSON.parse(localStorage.getItem('ojol3d-save'));if(s)Object.assign(state,s)}catch{}state.vehicle=(state.job?.vehicle||state.vehicle)==='car'?'car':'motor';state.fleet??={};city.init(state);$('#quality').value=state.quality;resize();const physics=installDrive(state,save);setInterval(simulate,1000);
+function save(){try{localStorage.setItem(saveKey,JSON.stringify({vehicle:state.vehicle,fleet:state.fleet,gear:state.gear,track:state.track===2?1:state.track,radioVolume:state.radioVolume,offline:state.offline,navVoice:state.navVoice,quality:state.quality,damage:state.damage,life:state.life,job:state.job,nextType:state.nextType,completed:state.completed,theme:state.theme,brightness:state.brightness,fps:!!state.fps,travel:state.travel,world:state.world,x:state.x,heading:state.heading,destination:state.destination,target:state.target,bank:state.bank,wallet:state.wallet,cash:state.cash,fuel:state.fuel,energy:state.energy,rating:state.rating,z:state.z,hour:state.hour,min:state.min,trip:state.trip,tripDist:state.tripDist,fare:state.fare,distance:state.distance}))}catch{}}try{let s=JSON.parse(localStorage.getItem(saveKey));if(s)Object.assign(state,s)}catch{}state.vehicle=(state.job?.vehicle||state.vehicle)==='car'?'car':'motor';state.fleet??={};city.init(state);$('#quality').value=state.quality;resize();const physics=installDrive(state,save);setInterval(simulate,1000);
 $('#start').onclick=()=>{$('#lobby').classList.add('hidden');state.chase=state.heading;state.active=true;$('.game').classList.remove('menu');$('#mobile').hidden=false;musicMode();toast(state.indoor?'Selamat datang di rumah':state.trip?'Lanjutkan order':'Berkendara untuk mencari order');save()};$('#openSettings').onclick=()=>$('#settings').classList.remove('hidden');$('#closeSettings').onclick=()=>$('#settings').classList.add('hidden');$('#quality').onchange=e=>{state.quality=e.target.value;resize();save()};$('#sound').onchange=e=>state.sound=e.target.checked;$('#openAbout').onclick=()=>$('#about').classList.remove('hidden');$('#closeAbout').onclick=()=>$('#about').classList.add('hidden');$('#rideBtn').onclick=()=>{if(state.fuel<=0)toast('Bensin habis • gunakan isi bensin')};$('#refuel').onclick=()=>{if(state.fuel>=99){toast('Tangki penuh');return}if(state.cash<20000){toast('Saldo belum cukup');return}state.cash-=20000;record('Bensin',-20000);state.fuel=Math.min(100,state.fuel+45);update();save();toast('Bensin terisi • -Rp20.000')};
 let axisX=0,axisY=0;function attachStick(){let s=$('#stick'),k=$('#knob'),rect;function set(e){rect=s.getBoundingClientRect();let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),r=rect.width*.34,m=Math.hypot(dx,dy);if(m>r){dx*=r/m;dy*=r/m}k.style.transform=`translate(${dx}px,${dy}px)`;axisX=dx/r;axisY=-dy/r}function stop(){axisX=axisY=0;k.style.transform=''}s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);set(e)});s.addEventListener('pointermove',e=>{if(s.hasPointerCapture(e.pointerId))set(e)});s.addEventListener('pointerup',stop);s.addEventListener('pointercancel',stop)}attachStick();let keys={};window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 window.addEventListener('blur',()=>{state.throttle=false;state.held=false;keys={};axisX=axisY=0;state.speed=0});
@@ -88,9 +91,16 @@ brakeButton.onlostpointercapture=()=>state.held=false;
 $('#horn').onpointerdown=()=>{toast('Tiiin!');if($('#vibrate').checked)navigator.vibrate?.(60);if(state.sound){motorAudio.tone(440,.34,.13);motorAudio.tone(552,.32,.08)}};
 const tracks=['lobby','ride'].map(name=>{const a=new Audio(name+'.mp3');a.loop=true;a.volume=name==='ride'?.19:.33;return a});
 state.paused=false;
+let localTitle='',radioIndex=1;
+const chosenTrack=()=>state.track===3?radioIndex:(state.track??1);
+for(const a of tracks)a.onended=()=>{
+ if(state.active&&state.track===3){radioIndex=1-radioIndex;musicMode()}
+};
 function musicMode(){
  tracks.forEach((a,i)=>{
-  if(!state.paused&&!document.hidden&&$('#music').checked&&i===(state.active?(state.track??1):0))a.play().catch(()=>{});
+  a.loop=!state.active||state.track!==3;
+  a.volume=state.active?(state.radioVolume??.22):.33;
+  if(!state.paused&&!document.hidden&&$('#music').checked&&i===(state.active?chosenTrack():0))a.play().catch(()=>{});
   else a.pause();
  });
 }
@@ -121,6 +131,16 @@ $('#pauseGame').onclick=()=>{
 };
 state.gear??={};
 const media={
+ title:()=>localTitle,
+ volume(v){state.radioVolume=v;musicMode();save()},
+ file(file){
+  if(!file)return;
+  if(tracks[2]){tracks[2].pause();URL.revokeObjectURL(tracks[2].src)}
+  localTitle=file.name;
+  const song=tracks[2]=new Audio(URL.createObjectURL(file));
+  song.onerror=()=>{if(song===tracks[2]){media.music(1);toast('Format audio tidak didukung')}};
+  media.music(2);
+ },
  music(i){$('#music').checked=i>=0;if(i>=0)state.track=i;musicMode();save()},
  current(){return $('#music').checked?(state.track??1):-1},
  capture(selfie){
