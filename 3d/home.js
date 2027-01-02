@@ -40,15 +40,21 @@ const houseScene=(()=>{
  box(-2.7,.89,-1.7,.24,.12,.24,[.99,.61,.14]);
  box(3.04,0,-1.95,.55,.57,.55,coral);
  for(const d of [-1,1])box(3.04+d*.14,.42,-1.95,.26,1+d*.22,.37,mint);
- function person(out,x,z,scale,shirt,role,t,walk){
-  human(out,{x,z},t,shirt,role,walk,Math.PI,scale,.13);
+ function person(out,x,z,scale,shirt,role,t,walk,talk=false){
+  human(out,{x,z},t,shirt,role,walk,Math.PI,scale,.13,false,talk);
  }
  return (s,t)=>{
   const out=[],u=s.walker;
   out.staticFaces=furniture;
-  person(out,-1.14+.17*Math.sin(t*.00085),.64,1,[.66,.36,.63],1,t,0);
-  person(out,1.17+.46*Math.sin(t*.0012),.44,.68,[1,.66,.05],2,t,.45);
+  person(out,-1.14+.17*Math.sin(t*.00085),.64,1,[.66,.36,.63],1,t,0,!s.chatChild&&t<s.talkUntil);
+  person(out,1.17+.46*Math.sin(t*.0012),.44,.68,[1,.66,.05],2,t,.45,s.chatChild&&t<s.talkUntil);
+  const chatting=t<(s.talkUntil||0);
   person(out,u.x,u.z,1,mint,0,t,u.moving);
+  if(chatting){
+   const x=s.chatChild?1.17+.46*Math.sin(t*.0012):-1.14+.17*Math.sin(t*.00085);
+   const y=s.chatChild?1.42:2.02;
+   for(let i=-1;i<=1;i++)cube(out,x+i*.13,y+.07*Math.sin(t*.009+i),.52,.075,.075,.075,cream);
+  }
   for(const d of [-1,1])cube(out,d*.52,1.23,2.616,.94,1.5,.04,[.1+s.sun*.45,.17+s.sun*.58,.29+s.sun*.57]);
   return out;
  };
@@ -100,7 +106,7 @@ function installLife(s,save,update,toast,record){
  @media(max-height:630px) and (orientation:portrait){#lifeUI{bottom:120px}}
  </style>
  <div id="lifeUI"><button id="house"></button><button id="lifeStatus"></button></div>
- <dialog id="needs"><h2>Kondisi driver</h2><p id="report"></p><button id="water">Minum</button><button id="snack">Makan Rp8.000</button><button id="rest">Rehat 30 menit</button><button id="resume">Tutup</button></dialog>
+ <dialog id="needs"><h2>Kondisi driver</h2><p id="report"></p><button id="water">Minum</button><button id="mealBreak">Makan Rp8.000</button><button id="rest">Rehat 30 menit</button><button id="resume">Tutup</button></dialog>
  <div id="room"><div id="roomInfo"></div><div id="familyLine"></div><div id="roomButtons">
  <button id="wife">Ngobrol dengan istri</button><button id="child">Main dengan anak</button>
  <button id="eat">Makan</button><button id="drink">Minum</button><button id="sleep">Tidur 8 jam</button>
@@ -154,6 +160,7 @@ function installLife(s,save,update,toast,record){
  el('resume').onclick=()=>el('needs').close();
  function action(id,minutes,fn){
   el(id).onclick=()=>{
+   if(id==='wife'||id==='child'){s.chatChild=id==='child';s.talkUntil=performance.now()+3000}
    const result=fn();
    if(result===false)return;
    advance(minutes);s.refreshWeather?.();paint();update();save();
@@ -176,7 +183,7 @@ function installLife(s,save,update,toast,record){
  action('sleep',480,()=>{s.energy=122;life.food=clamp(life.food+18);life.water=clamp(life.water+30);return 'Bangun setelah tidur 8 jam. Jangan lupa minum.'});
  action('eat',12,()=>{if(!life.meals){el('familyLine').textContent='Stok habis. Belanja dulu, ya.';return false}life.meals--;life.food=clamp(life.food+60);return 'Makan bersama keluarga.'});
  for(const id of ['drink','water'])action(id,1,()=>{life.water=100;return 'Sudah minum.'});
- action('snack',10,()=>{if(!spend(8000,'Makan di warung'))return false;life.food=clamp(life.food+55);return 'Makan di warung.'});
+ action('mealBreak',10,()=>{if(!spend(8000,'Makan di warung'))return false;life.food=clamp(life.food+55);return 'Makan di warung.'});
  action('rest',30,()=>{s.energy=clamp(s.energy+29);return 'Rehat selesai.'});
  if(s.indoor)arrive();
  return {advance,paint,walk(dt,x,z){

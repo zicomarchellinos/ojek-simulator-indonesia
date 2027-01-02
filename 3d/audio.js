@@ -33,9 +33,10 @@ const motorAudio=(()=>{
   engine.frequency.setTargetAtTime(rpm,time,.08);
   filter.frequency.setTargetAtTime(150+s.speed*480,time,.08);
   rainGain.gain.setTargetAtTime((s.rain||0)*(s.indoor ? .025:.105),time,.28);
-  gain.gain.setTargetAtTime(s.indoor?0:s.phone ? .008:.039+s.speed*.046,time,.06);
-  if(s.signal&&Math.floor(t/330)!==prev){prev=Math.floor(t/330);tone(prev%2?950:680,.052)}
+  gain.gain.setTargetAtTime(s.indoor||s.engine===false?0:s.phone ? .008:.039+s.speed*.046,time,.06);
+  if((s.hazard||s.signal)&&Math.floor(t/330)!==prev){prev=Math.floor(t/330);tone(prev%2?950:680,.052)}
  }
  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
  return {start,tick,tone};
 })();
+
