@@ -8,33 +8,92 @@ function createRenderer(gl, canvas) {
     gl.attachShader(program, shader);
   }
   attach(gl.VERTEX_SHADER, `
-    attribute vec3 position, tint;
+    attribute vec3 position, tint, normal;
+    uniform float reflectPass;uniform vec4 solar;
+    varying mediump vec3 surface; varying mediump float glass;
+    
     uniform vec3 camera;
     uniform vec3 weather; uniform vec3 lens; uniform float aspect; uniform vec2 axis; varying highp vec3 world;
     varying lowp vec3 color;
     void main(){
       vec3 p=position-camera;
       world=position;
+      if(reflectPass<-.5){
+        p.xz-=position.y*solar.xz*1.1;
+        p.y=-.039-camera.y;
+      }
+      if(reflectPass>.5)p.y=-position.y-.1-camera.y;
+      surface=normal;
+      glass=step(.17,tint.b)*step(tint.r*1.36,tint.b)*step(.07,tint.r)*step(tint.b,.59)*step(2.1,position.y);
       p.xz=vec2(dot(p.xz,vec2(axis.y,-axis.x)),dot(p.xz,axis));
       float y=p.y*lens.x+p.z*lens.y;
       float z=p.z*lens.x-p.y*lens.y;
       gl_Position=vec4(p.x*lens.z/aspect,y*lens.z,z*1.003-.32,z);
       float day=weather.x, wet=weather.y, cloud=weather.z;
       vec3 ambient=mix(vec3(.24,.32,.51),vec3(1.,.99,.96),day)*(1.-cloud*.22);
-      vec3 lit=tint*ambient;
+      float key=max(0.,dot(normal,normalize(solar.xyz)));
+      vec3 lit=tint*ambient*(.78+.16*normal.y+.38*key);
+      lit+=tint*vec3(.47,.19,.035)*solar.w*key;
+      lit+=tint*vec3(.03,.058,.12)*(1.-key);
       float glow=smoothstep(.78,1.,max(tint.r,tint.g));
       lit=mix(lit,tint,glow*(1.-day)*.88);
-      if(position.y>1. && tint.b>tint.r*1.55 && tint.b<.55 && tint.r>.1){
-        float windowLit=step(.4,fract(position.x*.16+position.z*.12+floor(position.y)*.21));
-        lit=mix(lit,vec3(1.,.72,.38),windowLit*(1.-day)*.61);
-      }
       vec3 fog=mix(vec3(.10,.15,.25),mix(vec3(.77,.89,.95),vec3(.5,.61,.69),cloud),day);
-      color=mix(lit,fog,smoothstep(14.,90.-wet*35.,z));
+      fog=mix(fog,vec3(1.,.63,.39),solar.w*.53);
+      color=mix(lit,fog,1.-exp(-.00029*max(z,0.)*max(z,0.)*(1.+wet)));
     }`);
   attach(gl.FRAGMENT_SHADER, `
     precision highp float; uniform vec4 lamp; uniform vec4 sunDir; uniform highp vec3 weather; uniform highp vec3 camera; uniform highp vec2 axis; varying highp vec3 world;
     varying lowp vec3 color;
-    void main(){vec3 col=color;
+    varying mediump vec3 surface; varying mediump float glass;
+    uniform highp float reflectPass;uniform sampler2D reflections;
+    uniform vec3 viewport; uniform vec2 bulbs[4];
+    float noise2(vec2 v){vec3 a=fract(vec3(v.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+    void main(){
+      if(reflectPass<-.5){gl_FragColor=vec4(.095,.117,.15,1.);return;}
+      if(reflectPass>.5&&world.y<.07)discard;
+      vec3 col=color;
+      float dist=length(world-camera),night=1.-weather.x;
+      float closeUp=1.-smoothstep(18.,69.,dist);
+      if(abs(surface.y)<.3&&world.y>0.&&closeUp>0.){
+        vec2 wall=vec2(dot(world.xz,vec2(surface.z,-surface.x)),world.y);
+        vec2 tiles=wall/vec2(1.44,2.85);
+        vec2 borders=abs(fract(tiles)-.5);
+        float seam=smoothstep(.465,.496,max(borders.x,borders.y));
+        if(glass>.7){
+          float glow=step(.56,noise2(floor(tiles)));
+          vec3 pane=mix(col,vec3(.22,.43,.57),weather.x*.25);
+          pane+=vec3(.92,.56,.24)*glow*night*(.62+.32*fract(tiles.y));
+          col=mix(col,pane*(1.-seam*.8),closeUp);
+        }else{
+          col*=1.-closeUp*(seam*.079+.06*noise2(floor(wall*40.)));
+        }
+      }
+if(abs(surface.y)<.25&&world.y>3.5&&closeUp>0.&&dist>4.){
+ vec2 uv=vec2(dot(world.xz,vec2(surface.z,-surface.x))*.55,world.y*.32);
+ vec2 cell=abs(fract(uv)-.5);
+ float windowMask=(1.-smoothstep(.353,.38,cell.x))*(1.-smoothstep(.26,.28,cell.y));
+ float random=noise2(floor(uv)+floor(world.xz*.03));
+ float blinds=step(.14,fract(uv.y*12.));
+ vec3 pane=mix(vec3(.025,.074,.11),vec3(.26,.43,.58),weather.x);
+ pane+=vec3(1.,.64,.29)*night*step(.57,random)*(.32+.52*random)*(.76+.24*blinds);
+ col=mix(col,pane,windowMask*closeUp*(1.-smoothstep(55.,80.,dist)));
+}
+      if(world.y<4.&&night>.04&&closeUp>0.){
+        for(int i=0;i<4;i++){
+          vec2 d=world.xz-bulbs[i];
+          float power=max(0.,1.-dot(d,d)*.009);
+          col+=vec3(1.,.56,.21)*power*power*night*(.31+weather.y*.16)*closeUp;
+        }
+      }
+      if(world.y>3.&&world.y<7.&&night>.05){
+        for(int i=0;i<4;i++){
+         vec3 delta=world-vec3(bulbs[i].x,5.12,bulbs[i].y);
+         col+=vec3(1.,.78,.43)*night/(.25+dot(delta,delta)*3.);
+        }
+      }
+      if(abs(world.y+.034)<.001){
+       col=mix(col,vec3(.12,.14,.18),.7);
+      }
       if(abs(world.y+.05)<.002){
         vec2 ray=world.xz-camera.xz;
         ray=world.xz-lamp.xy; float forward=dot(ray,sunDir.xy);
@@ -45,9 +104,23 @@ function createRenderer(gl, canvas) {
         col=mix(col,col*.67+vec3(.15,.21,.28)*(.32+puddle),weather.y);
         float streak=pow(max(0.,sin(world.x*1.4+sin(world.z*.7)*.075)),12.);
         col+=weather.y*(1.-weather.x)*streak*vec3(.28,.19,.07)*puddle;
+        if(viewport.z>.5&&reflectPass<.5){
+          vec2 st=gl_FragCoord.xy/viewport.xy;
+          st.y+=.009*(noise2(floor(world.xz*12.))-.5);
+          vec3 reflection=texture2D(reflections,st).rgb;
+          float fresnel=1.-clamp(abs(camera.y-world.y)/max(.1,dist),0.,1.);
+          col=mix(col,reflection,weather.y*fresnel*(.24+.43*puddle));
+        }
         vec2 uv=floor(world.xz*36.);
         col+=(fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.545)-.5)*.049;
       }
+      if(abs(world.y+.11)<.002){
+        vec2 tile=abs(fract(world.xz*1.6)-.5);
+        col*=1.-.21*smoothstep(.455,.5,max(tile.x,tile.y))*closeUp;
+      }
+      vec2 edge=gl_FragCoord.xy/viewport.xy-.5;
+      col*=1.-.43*dot(edge,edge);
+      col=col*(1.09-.14*col);
       gl_FragColor=vec4(col,1.);}
   `);
   gl.linkProgram(program);
@@ -59,27 +132,37 @@ function createRenderer(gl, canvas) {
   const climate=gl.getUniformLocation(program,"weather");
   const lens=gl.getUniformLocation(program,'lens');
   const lamp=gl.getUniformLocation(program,'lamp'),sunDir=gl.getUniformLocation(program,'sunDir');
+  const uni=k=>gl.getUniformLocation(program,k),pass=uni('reflectPass'),viewport=uni('viewport'),solar=uni('solar'),bulbs=uni('bulbs[0]');
+  const texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  const normal=gl.getAttribLocation(program,'normal');gl.enableVertexAttribArray(normal);
   const bg=gl.createBuffer(),moving=gl.createBuffer();
   const pos=gl.getAttribLocation(program,'position'),tint=gl.getAttribLocation(program,'tint');
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(tint);
   let lastScene=null,staticCount=0;
   function bind(buffer){
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.vertexAttribPointer(pos,3,gl.FLOAT,false,24,0);
-    gl.vertexAttribPointer(tint,3,gl.FLOAT,false,24,12);
+    gl.vertexAttribPointer(pos,3,gl.FLOAT,false,36,0);
+    gl.vertexAttribPointer(tint,3,gl.FLOAT,false,36,12);gl.vertexAttribPointer(normal,3,gl.FLOAT,false,36,24);
   }
   let data=new Float32Array(131072);
   function upload(faces,usage){
-    if(data.length<faces.length*36)data=new Float32Array(faces.length*72);
+    if(data.length<faces.length*54)data=new Float32Array(faces.length*72);
     let n=0;
     for(const {pts,c} of faces){
+      const [a,b,d]=pts,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],ex=d[0]-a[0],ey=d[1]-a[1],ez=d[2]-a[2];
+      const x=dy*ez-dz*ey,y=dz*ex-dx*ez,z=dx*ey-dy*ex,len=Math.hypot(x,y,z)||1;
       for(const p of pts){
+        
         data[n++]=p[0]; data[n++]=p[1]; data[n++]=p[2];
-        data[n++]=c[0]; data[n++]=c[1]; data[n++]=c[2];
+        data[n++]=c[0]; data[n++]=c[1]; data[n++]=c[2];data[n++]=x/len;data[n++]=Math.abs(y)/len;data[n++]=z/len;
       }
     }
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),usage);
-    return n/6;
+    return n/9;
   }
   function draw(faces,state){
     gl.clearColor(0,0,0,0);
@@ -108,9 +191,30 @@ function createRenderer(gl, canvas) {
       lastScene=faces.staticFaces;
       staticCount=upload(lastScene,gl.STATIC_DRAW);
     }
-    gl.drawArrays(gl.TRIANGLES,0,staticCount);
     bind(moving);
     const count=upload(faces,gl.STREAM_DRAW);
+    const w0=canvas.width,h0=canvas.height;
+    const lights=(lastScene.lamps||[]).slice().sort((a,b)=>city.dist(a,state)-city.dist(b,state));
+    const coords=new Float32Array(8).fill(-30000);
+    if(!state.indoor)lights.slice(0,4).forEach((p,i)=>{coords[i*2]=p.x;coords[i*2+1]=p.z});
+    gl.uniform2fv(bulbs,coords);
+    const hour=state.hour+state.min/60;
+    gl.uniform4f(solar,Math.cos(hour*.26-1.57),.52+state.sun*.4,.48,state.indoor?0:state.amber||0);
+    const scene=()=>{bind(bg);gl.drawArrays(gl.TRIANGLES,0,staticCount);bind(moving);gl.drawArrays(gl.TRIANGLES,0,count)};
+    const wet=state.active&&!state.indoor&&state.wet>.06&&['high','ultra'].includes(state.quality);
+    if(wet){
+      const scale=state.quality==='ultra'?.5:.32,w=Math.max(1,Math.floor(w0*scale)),h=Math.max(1,Math.floor(h0*scale));
+      gl.viewport(0,0,w,h);gl.uniform3f(viewport,w,h,0);gl.uniform1f(pass,1);
+      gl.clearColor(.07+.35*state.sun,.12+.43*state.sun,.19+.48*state.sun,1);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);scene();
+      gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,w,h,0);
+      gl.viewport(0,0,w0,h0);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    }
+    gl.uniform1f(pass,0);gl.uniform3f(viewport,w0,h0,wet?1:0);
+    bind(bg);gl.drawArrays(gl.TRIANGLES,0,staticCount);bind(moving);
+    if(!state.indoor&&state.active&&state.sun>.14){
+      gl.uniform1f(pass,-1);gl.drawArrays(gl.TRIANGLES,0,count);gl.uniform1f(pass,0);
+    }
     gl.drawArrays(gl.TRIANGLES,0,count);
     // Spion panorama memakai ulang kedua buffer tanpa unggahan tambahan.
     if(state.active&&state.mirror&&!state.ped&&!state.indoor&&!state.exchange){
@@ -121,7 +225,7 @@ function createRenderer(gl, canvas) {
       gl.scissor(x,y,w,h);gl.viewport(x,y,w,h);
       gl.clearColor(.18+.44*state.sun,.24+.51*state.sun,.31+.54*state.sun,1);gl.clear(gl.COLOR_BUFFER_BIT);
       const a=Math.sin(state.heading),b=Math.cos(state.heading);
-      gl.uniform1f(aspect,-w/h);gl.uniform2f(axis,-a,-b);gl.uniform3f(lens,.99,.14,2.05);
+      gl.uniform3f(viewport,w0,h0,0);gl.uniform1f(aspect,-w/h);gl.uniform2f(axis,-a,-b);gl.uniform3f(lens,.99,.14,2.05);
       gl.uniform3f(camera,state.x-a,1.5,state.z-b);
       bind(bg);gl.drawArrays(gl.TRIANGLES,0,staticCount);bind(moving);gl.drawArrays(gl.TRIANGLES,0,count);
       gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(aspect,aspectRatio);

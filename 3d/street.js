@@ -21,6 +21,7 @@ function drawStalls(out,s){
   if(city.dist(p,s)>110)continue;
   const box=(x,y,z,w,h,d,c)=>cube(out,p.x+x,y,p.z+z,w,h,d,c);
   const green=[.02,.47,.25],milk=[1,.93,.76],blue=[.05,.26,.53];
+  shopSign(out,p,"WARUNG",2.73,4.3,green);shopSign(out,p.atm,"ATM",2.23,1.65,blue);
   box(-1,-.12,0,7,.13,4,colors.concrete);
   box(0,0,1.35,4,2.6,.18,green);
   for(const a of [-1,1])box(a*1.92,0,0,.12,2.6,2.7,milk);

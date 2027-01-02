@@ -1,4 +1,4 @@
-function installPhone(s,save,update){
+function installPhone(s,save,update,media){
  const bank=s.bank??={history:[],chat:[[],[]]};
  const names=['Istri','Anak'];
  const rp=n=>'Rp'+n.toLocaleString('id-ID');
@@ -26,6 +26,11 @@ function installPhone(s,save,update){
  #phone input{width:0;flex:1;padding:11px;border:1px solid #bfd3ca;border-radius:13px;font-size:16px}
  #phone form{padding:7px 0}
  @media(max-height:500px){#mobile{right:125px;bottom:9px}#phone header,#phone nav{padding:4px}}
+ #device #phone .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:13px 4px;margin:19px 0}
+ #device #phone .apps button{padding:0;font-size:11px;min-width:0}
+ #device #phone .apps svg{width:45px;height:45px;padding:9px;border-radius:15px}
+ #screen img{width:100%;max-height:54vh;object-fit:contain;background:#122530;border-radius:18px}
+ #screen>button{margin:4px 3px}#screen{touch-action:pan-y;overscroll-behavior:contain}
  </style>
  <button id="mobile" hidden>▣ HP</button>
  <div id="device" hidden><section id="phone"><header><b id="phoneTime"></b><button id="shut">Tutup ×</button></header><nav></nav><div id="screen"></div></section></div>`);
@@ -39,9 +44,14 @@ function installPhone(s,save,update){
  const apps=['Driver','Rekening','WhatsApp','Setelan'];
  const paths=['M12 22Q4 13 4 9a8 8 0 1 1 16 0Q20 13 12 22M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M2 8L12 2L22 8ZM5 11V19M12 11V19M19 11V19M2 22H22','M4 17A10 10 0 1 1 8 21L2 22ZM8 7Q9 15 17 16L18 13L15 12L13 13L10 10L11 8Z','M3 6H21M3 12H21M3 18H21M7 3V9M16 9V15M9 15V21'];
  const icons=['#00ae72','#3675f5','#10bd58','#747f94'];
+ apps.push('Maps','Kamera','Galeri','Cuaca','Musik','Toko','Telepon');
+ paths.push('M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22','M2 6H7L9 3H15L17 6H22V21H2ZM7 13A5 5 0 1 0 17 13A5 5 0 1 0 7 13','M3 3H21V21H3ZM3 17L10 10L15 15L18 12L21 15M16 7H18','M6 11A5 5 0 1 1 15 7M6 20A4 4 0 0 1 6 12A6 6 0 0 1 18 12A4 4 0 0 1 18 20Z','M8 18V5L20 2V15M8 18A3 3 0 1 1 2 18A3 3 0 0 1 8 18M20 15A3 3 0 1 1 14 15A3 3 0 1 1 20 15','M3 7H21L22 22H2ZM8 10V6A4 4 0 1 1 16 6V10','M4 3H9L10 8L7 10Q9 15 14 17L16 14L21 15V20Q5 22 3 4Z');
+ icons.push('#238268','#344359','#db487a','#2f94e9','#7948c4','#de762b','#17b557');
+ const extra=installApps(s,screen,show,close,button,save,record,update,media,rp,clock);
  const phone=el('phone');
  let recent=[],locked=true,startY=null;
  function show(n){
+  if(tab===10)window.speechSynthesis?.cancel();
   tab=n;
   if(n>=0)recent=[n,...recent.filter(i=>i!==n)];
   render();
@@ -51,7 +61,7 @@ function installPhone(s,save,update){
   s.phone=true;s.speed=0;s.held=s.throttle=false;
   el('device').hidden=false;show(locked?-2:-1);
  }
- function close(){s.phone=false;el('device').hidden=true;save()}
+ function close(){if(tab===10)window.speechSynthesis?.cancel();s.phone=false;el('device').hidden=true;save()}
  el('mobile').onclick=open;el('shut').onclick=close;
  el('start').addEventListener('click',()=>el('mobile').hidden=false);
  phone.insertAdjacentHTML('afterbegin','<div id="status" role="button" aria-label="Panel cepat"></div>');
@@ -72,7 +82,7 @@ function installPhone(s,save,update){
   const notice=document.createElement('button');
   notice.className='phoneNotice';
   const j=s.job;
-  notice.textContent=j?(s.order?'Order masuk':j.phase==='pickup'?'Pengambilan':'Pengantaran')+' · '+j.type+' · '+rp(j.fare):'Driver online · '+(s.completed||0)+' order selesai';
+  notice.textContent=j?(s.order?'Order masuk':j.phase==='pickup'?'Pengambilan':'Pengantaran')+' · '+j.type+' · '+rp(j.fare):(s.offline?'Driver offline · ':'Driver online · ')+(s.completed||0)+' order selesai';
   notice.onclick=()=>{locked=false;show(0)};screen.append(notice);
  }
  function openApp(i){
@@ -91,7 +101,7 @@ function installPhone(s,save,update){
   el('phoneTime').textContent=apps[tab]||'Samsung';
   screen.replaceChildren();screen.scrollTop=0;
   if(tab===-2||tab===-1){
-   screen.innerHTML='<div class="wallclock"><small>SAMSUNG</small><b>'+clock()+'</b><span>'+(s.x>9600?'Bekasi':'Jakarta Timur')+' · WIB</span></div>';
+   screen.innerHTML='<div class="wallclock"><small>SAMSUNG</small><b>'+clock()+'</b><span>'+(s.x>9600?'Bekasi':s.x<0?'Jakarta':'Jakarta Timur')+' · WIB</span></div>';
    notification();
    if(locked){
     button(screen,'↑ Geser atau ketuk untuk membuka',unlock);
@@ -121,9 +131,10 @@ function installPhone(s,save,update){
    button(screen,'Ganti wallpaper',()=>{s.theme=!s.theme;save();show(-1)});
    notification();return;
   }
+  if(tab>=4){extra.app(tab);return}
   if(tab===0){
    const j=s.job;
-   screen.innerHTML='<small>MITRA ONLINE</small><h2>'+(s.trip?(j.phase==='pickup'?'Menuju titik ambil':'Sedang mengantar'):s.order?'Order baru':'Menunggu order')+'</h2>';
+   screen.innerHTML='<small>MITRA '+(s.offline?'OFFLINE':'ONLINE')+'</small><h2>'+(s.trip?(j.phase==='pickup'?'Menuju titik ambil':'Sedang mengantar'):s.order?'Order baru':s.offline?'Istirahat':'Menunggu order')+'</h2>';
    if(j){
     const card=document.createElement('article');
     const distance=Math.ceil(city.dist(s,city.nodes.get(s.trip?s.target:j.from)));
@@ -133,11 +144,18 @@ function installPhone(s,save,update){
     screen.append(card);
     if(s.order)for(const id of ['accept','decline'])button(screen,id==='accept'?'Ambil order':'Tolak',()=>{el(id).click();render()},id==='accept');
     if(s.trip)button(screen,'Lihat rute',()=>{close();el('minimap').click()},true);
-   }else screen.append('Berkendara 60–100 m untuk mencari order sekitar.');
+   }else{
+    button(screen,s.offline?'Mulai online':'Jeda order',()=>{s.offline=!s.offline;s.searchMeters=0;save();render()},true);
+    if(!s.offline)screen.append('Berkendara 60–100 m untuk mencari order sekitar.');
+   }
+   const stats=document.createElement('article');
+   stats.textContent='★ '+s.rating.toFixed(1)+' · '+(s.completed||0)+' selesai · '+(5-(s.completed||0)%5)+' order lagi untuk bonus Rp5.000';screen.append(stats);
    button(screen,'Kembali berkendara',close);
   }else if(tab===1){
    screen.innerHTML='<b>Rekening</b><h2>'+rp(s.cash)+'</h2>Tunai '+rp(s.wallet||0)+'<br>Kirim uang ke keluarga<div id="contacts"></div><h3>Mutasi terakhir</h3>';
    names.forEach((n,i)=>button(el('contacts'),n,()=>{who=i;transfer()}));
+   const deposit=document.createElement('div');screen.querySelector('h3').before(deposit);
+   button(deposit,'Deposito virtual',extra.deposit,true);
    if(!bank.history.length)screen.append('Belum ada transaksi.');
    for(const h of bank.history){
     const row=document.createElement('article');
@@ -146,6 +164,7 @@ function installPhone(s,save,update){
   }else{
    screen.innerHTML='<b>WhatsApp · Chat simulasi</b><div id="contacts"></div>';
    names.forEach((n,i)=>button(el('contacts'),n,()=>{who=i;render()},who===i));
+   if(s.trip)button(screen,'Chat pelanggan',()=>extra.customer(),true);
    button(screen,'Kirim uang ke '+names[who],transfer);
    function bubble(text,mine,time){
     const p=document.createElement('p');p.textContent=text;

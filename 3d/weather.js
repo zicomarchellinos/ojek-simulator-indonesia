@@ -13,11 +13,11 @@ function installWeather(s){
   const storm=Math.sin(slot*27.81)>.1;
   const clouds=clamp(Math.min((phase-35)/40,(192-phase)/38));
   const rain=clamp(Math.min((phase-72)/19,(166-phase)/22))*(storm ? .98:.46);
-  s.sun=sun;s.cloud=clouds;s.targetRain=rain;
+  s.amber=amber;s.sun=sun;s.cloud=clouds;s.targetRain=rain;
   s.weatherName=rain>.69?'Hujan deras':rain>.04?'Hujan':clouds>.26?'Berawan':sun<.25?'Malam':amber>.2?'Temaram':'Cerah';
-  const high=blend(blend([8,17,40],[53,149,224],sun),[79,100,123],clouds*.76*sun);
-  const low=blend(blend(blend([28,40,71],[213,239,248],sun),[255,153,90],amber*.87),[133,157,177],clouds*.9*sun);
-  const bg='linear-gradient(rgb('+high+') 0%,rgb('+low+') 34%,rgb('+low+') 100%)';
+  const high=blend(blend([5,11,29],[41,103,164],sun),[79,100,123],clouds*.76*sun);
+  const low=blend(blend(blend([35,47,76],[249,228,199],sun),[255,153,90],amber*.87),[133,157,177],clouds*.9*sun);
+  const bg='radial-gradient(ellipse at 72% 28%,rgba(255,186,108,'+(.68*amber*(1-clouds))+'),transparent 34%),linear-gradient(rgb('+high+') 0%,rgb('+low+') 34%,rgb('+low+') 100%)';
   if(bg!==previous){sky.style.background=bg;previous=bg}
  }
  function frame(t,dt){
@@ -45,3 +45,4 @@ function installWeather(s){
  }
  s.refreshWeather=change;change();return {change,frame};
 }
+

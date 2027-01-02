@@ -128,7 +128,7 @@ function installLife(s,save,update,toast,record){
   el("house").hidden=s.trip;
   el('house').textContent=d<=17?'Masuk rumah':s.returning?'Batal pulang · '+d+' m':'⌂ Pulang';
   el('lifeStatus').textContent=(s.tired?'! ':'')+(s.weatherName||'Cerah')+' · Kondisi';
-  status.textContent=s.trip?'Menjalankan order':s.order?'Order masuk':s.returning?'Pulang':city.goal?'Navigasi aktif':'Cari order · '+Math.min(100,Math.floor(100*s.searchMeters/s.searchGoal))+'%';
+  status.textContent=s.trip?'Menjalankan order':s.order?'Order masuk':s.returning?'Pulang':city.goal?'Navigasi aktif':s.offline?'Driver offline':'Cari order · '+Math.min(100,Math.floor(100*s.searchMeters/s.searchGoal))+'%';
   el('roomInfo').textContent='Hari '+life.day+' · '+clock()+'  |  Kenyang '+Math.round(life.food)+'% · Minum '+Math.round(life.water)+'% · Energi '+Math.round(s.energy)+'% · Keluarga '+Math.round(life.bond)+'%';
   el('bills').disabled=life.paid===life.day;
   el('bills').textContent=life.paid===life.day?'Tagihan lunas':'Listrik & air Rp5.000';

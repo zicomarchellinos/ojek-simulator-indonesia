@@ -7,7 +7,7 @@ function rider(out,s,t){
  const yaw=!s.active?s.orbit:s.heading+turn*.045, lean=s.active?s.lean:0;
  const bob=.009*sin((s.travel||0)*3)*v+.005*sin((s.travel||0)*6.3)*v;
  const breath=.009*sin(t*.0036), shift=turn*.05;
- const black=[.065,.08,.105], graphite=[.17,.20,.24], gold=[.89,.66,.31],
+ const black=[.065,.08,.105], graphite=[.17,.20,.24], gold=s.gear?.rim?[.79,.86,.91]:[.89,.66,.31],
  silver=[.68,.76,.81], lime=[.66,.98,.22], green=[.02,.72,.35],
  navy=[.10,.15,.22], glass=[.22,.37,.48], white=[.94,1,.97];
  function world([x,y,z]){
@@ -132,7 +132,12 @@ function rider(out,s,t){
  for(const d of [-1,1]){
   const a=d*.077;
   rod(pivot([a,.26,.61]),pivot([a,.815+b,.48]),.025,silver);
-  rod([d*.19,.61+b,-.59],[d*.2,.56+b,-.29],.012,gold);
+  rod([d*.19,.61+b,-.59],[d*.2,.56+b,-.29],.021,s.gear?.trim?[1,.09,.03]:gold);
+  if(s.gear?.rack){
+   rod([d*.16,.65,-.71],[d*.16,.79,-1.04],.024,graphite);
+   rod([d*.16,.79,-1.04],[0,.79,-1.04],.024,silver);
+   rod([d*.16,.74,-.9],[0,.74,-.9],.023,silver);
+  }
   oval(d*.157,.632+b,-.81,.045,.03,.035,(s.hazard||s.signal===d)&&Math.floor(t/330)%2?[1,.71,.05]:[.51,.22,.043]);
   const grip=pivot([d*.316,1.015+b,.398]);
   rod([0,.97+b,.48],grip,.026,black);

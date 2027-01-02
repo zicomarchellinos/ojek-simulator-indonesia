@@ -13,7 +13,7 @@ function installLobby(s,musicMode){
  }
  const pin=svg('M12 22C8 17 4 13 4 9a8 8 0 1 1 16 0c0 4-4 8-8 13ZM9 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0');
  lobby.insertAdjacentHTML('afterbegin','<div class="cinema"></div><header class="studio">'+pin+' NUSANTARA <em>SIM</em></header><div class="utilities"><button id="tune"></button><button id="expand" aria-label="Layar penuh">'+svg('M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15')+'</button></div>');
- lobby.insertAdjacentHTML('beforeend','<footer><span>V 2.9.0</span><span id="shift"></span></footer>');
+ lobby.insertAdjacentHTML('beforeend','<footer><span>V 3.0.0</span><span id="shift"></span></footer>');
  box.querySelector('.eyebrow').textContent='JAKARTA TIMUR  ·  BEKASI';
  box.querySelector('h1').innerHTML='OJOL<br><strong>NUSANTARA</strong>';
  box.querySelector('p').remove();
@@ -44,7 +44,7 @@ function installLobby(s,musicMode){
  for(const id of ['inspect','openSettings','openAbout']){
   el(id).addEventListener('click',()=>{enabled=true;musicMode();label()});
  }
- el('about').innerHTML='<div class="eyebrow">OJOL NUSANTARA · 2.9.0</div><h2>Panduan & kredit</h2><p>Tahan GAS dan arahkan joystick, atau gunakan WASD. Ketuk kamera untuk berpindah sudut pandang. Tahan MUNDUR atau R saat berhenti. Ketuk minimap lalu pilih tujuan Jakarta. Jalur baru di pusat dan selatan Jakarta dibuat dalam skala ringkas untuk game.</p><p>Berkendara 60–100 m untuk mencari order. Ikuti garis hijau, berhenti dalam 15 m dari penjemputan dan tekan tombol ambil. Ulangi di tujuan untuk menerima tarif.</p><p>Buka Motor untuk starter, spion, lampu, hazard, dan navigasi layanan. Geser layar untuk melihat sekitar. Saat berjalan, buka Helm untuk berlari atau melepas helm. Ketuk minimap → ATM + Warung. Berhenti dan turun dari motor, lalu jalan dengan joystick ke mesin ATM atau warung. Kembali ke motor untuk naik. Ketuk Pulang untuk kembali ke keluarga. Buka Kondisi untuk makan, minum, atau istirahat.</p><p>Jalan dan SPBU © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL. Aset kota KayKit City Builder Bits, Kay Lousberg · CC0. Kota, keluarga, dan transaksi disimulasikan.</p><button id="closeGuide" class="close">Kembali</button>';
+ el('about').innerHTML='<div class="eyebrow">OJOL NUSANTARA · 3.0.0</div><h2>Panduan & kredit</h2><p>Tahan GAS dan arahkan joystick, atau gunakan WASD. Ketuk kamera untuk berpindah sudut pandang. Tahan MUNDUR atau R saat berhenti. Ketuk minimap lalu pilih tujuan Jakarta. Jalur baru di pusat dan selatan Jakarta dibuat dalam skala ringkas untuk game.</p><p>Berkendara 60–100 m untuk mencari order. Ikuti garis hijau, berhenti dalam 15 m dari penjemputan dan tekan tombol ambil. Ulangi di tujuan untuk menerima tarif.</p><p>Buka Motor untuk starter, spion, lampu, hazard, dan navigasi layanan. Geser layar untuk melihat sekitar. Saat berjalan, buka Helm untuk berlari atau melepas helm. Ketuk minimap → ATM + Warung. Berhenti dan turun dari motor, lalu jalan dengan joystick ke mesin ATM atau warung. Kembali ke motor untuk naik. Ketuk Pulang untuk kembali ke keluarga. Buka Kondisi untuk makan, minum, atau istirahat.</p><p>Jalan dan SPBU © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL. Aset kota KayKit City Builder Bits, Kay Lousberg · CC0. Kota, keluarga, dan transaksi disimulasikan.</p><button id="closeGuide" class="close">Kembali</button>';
  el('closeGuide').onclick=()=>el('about').classList.add('hidden');
  el('gate').classList.add('hidden');
 }
