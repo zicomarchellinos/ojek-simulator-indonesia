@@ -63,12 +63,12 @@ function createRenderer(gl, canvas) {
   function draw(faces,state){
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const lobby=!state.active&&!state.preview,fp=state.active&&state.fps;
-    const speed=state.speed,angle=state.active?(fp?state.heading:state.chase):0;
+    const lobby=!state.active&&!state.preview,fp=state.active&&state.fps&&!state.exchange;
+    const speed=state.speed,angle=state.active&&state.exchange?state.heading+1.07:state.active?(fp?state.heading:state.chase):0;
     const dx=Math.sin(angle),dz=Math.cos(angle),aspectRatio=canvas.width/canvas.height;
-    const distance=lobby?Math.max(3.35,2.1/aspectRatio):state.preview?Math.max(2.45,1.96/aspectRatio):fp?-.09:4.12+speed*.48;
+    const distance=state.active&&state.exchange?3.54:lobby?Math.max(3.35,2.1/aspectRatio):state.preview?Math.max(2.45,1.96/aspectRatio):fp?-.09:4.12+speed*.48;
     const pitch=fp ? .105+state.dive*.055:state.active ? .29+.03*state.dive:.30;
-    const height=!state.active ? .81+distance*.31:fp?1.52+state.suspension-.045*state.dive:2.31+.1*speed;
+    const height=state.active&&state.exchange?1.91:!state.active ? .81+distance*.31:fp?1.52+state.suspension-.045*state.dive:2.31+.1*speed;
     const offset=lobby&&aspectRatio>1?distance*.26*aspectRatio:fp?state.lean*.89:0;
     gl.uniform3f(lens,Math.cos(pitch),Math.sin(pitch),fp?Math.min(1.48,aspectRatio*1.89):1.65-.09*speed);
     gl.uniform2f(axis,dx,dz);

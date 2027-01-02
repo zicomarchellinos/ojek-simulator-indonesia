@@ -103,4 +103,50 @@ function rider(out,s,t){
   oval(ankle[0],ankle[1]-.025,ankle[2]+.046,.064,.061,.136,black);
   oval(ankle[0],ankle[1]-.071,ankle[2]+.046,.065,.018,.135,white);
  }
+ // Gerak lokal relatif ke jok. Turun menggunakan lintasan kebalikan.
+ if(!s.active||!s.trip||(!s.exchange&&s.job.phase!=='delivery'))return;
+ const f=s.exchange?Math.min(1,s.exchange.elapsed/s.exchange.duration):1;
+ const progress=s.exchange&&s.job.phase==='delivery'?1-f:f;
+ function ease(a,b){
+  const q=Math.max(0,Math.min(1,(progress-a)/(b-a)));
+  return q*q*(3-2*q);
+ }
+ if(s.job.kind!==0){
+  const box=s.job.kind===2,x=-1.18*(1-ease(0,1)),y=.83+b+.35*sin(PI*progress);
+  const cloth=box?[.84,.54,.26]:[.97,.21,.08];
+  const parcel=(dy,w,l,c)=>skin([0,.125].map(h=>a=>[x+w*Math.sign(sin(a+.76)),y+dy+h,-.592+l*Math.sign(cos(a+.76))]),c,4);
+  for(let i=0;i<3;i++)parcel(.124*i,.219,.189,cloth);
+  const top=y+.372;
+  face(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,z])=>world([x+a*.219,top,-.592+z*.189])),cloth);
+  rod([x,top+.005,-.79],[x,top+.005,-.397],.023,box?gold:white);
+  rod([x,top,-.79],[x,y,-.79],.023,white);
+  if(!box)parcel(.12,.224,.194,white);
+  return;
+ }
+ const walk=ease(0,.4),seat=ease(.48,.98),swing=ease(.37,.88);
+ const lift=sin(PI*swing),stride=sin(walk*4*PI)*(1-walk);
+ const x=-1.83+1.36*walk+.47*seat,z=-.67+.105*seat;
+ const y=.91+.025*Math.abs(stride)+.14*lift+seat*(b-.041);
+ const coat=[.98,.49,.13],denim=[.15,.23,.33],skinColor=[.77,.49,.32];
+ const top=y+.42+breath,neck=z+.11*lift+.047*seat;
+ oval(x,y,z,.163,.114,.137,denim);
+ shell([[y,.15,.13,z,x],[y+.18,.161,.124,z,x],[top,.207,.137,neck,x],[top+.063,.092,.085,neck,x]],coat);
+ oval(x,top+.21,neck,.159,.179,.177,navy);
+ oval(x,top+.24,neck,.164,.166,.18,[.9,.94,.99]);
+ oval(x,top+.213,neck+.1,.164,.115,.127,glass);
+ for(const d of [-1,1]){
+  const up=d===1?swing:seat;
+  const knee=[x+d*.156,y-.42+.23*up+.24*(d===1?lift:0),z+.07+.18*up+d*.092*stride];
+  const foot=[d===1?(-1.69+1.36*walk+.58*swing):x-.18-.078*seat,
+    .08+.055*Math.max(0,d*stride)+.246*up+(d===1 ? .94*lift:0),
+    z+.03+.083*up+d*.14*stride-(d===1 ? .45*lift:0)];
+  rod([x+d*.09,y,z],knee,.089,denim,.07);
+  oval(...knee,.072,.075,.075,denim);
+  rod(knee,foot,.069,denim,.045);
+  oval(foot[0],foot[1],foot[2]+.038,.064,.06,.122,white);
+  const elbow=[x+d*.212,top-.218,neck+.05-.06*d*stride];
+  const hand=[x+d*.176,y+.034+.084*seat,z+.112+.214*seat-.11*d*stride];
+  rod([x+d*.14,top,neck],elbow,.078,coat,.06);
+  rod(elbow,hand,.06,coat,.044);oval(...hand,.046,.054,.054,skinColor);
+ }
 }

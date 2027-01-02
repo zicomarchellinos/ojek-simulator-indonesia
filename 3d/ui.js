@@ -55,7 +55,7 @@ document.body.insertAdjacentHTML('beforeend',`
  #phone #status{padding:4px 18px}#phone #android button{padding:1px 20px}
 }
 </style>
-<div id="gate"><div class="eyebrow">JAKARTA TIMUR • BEKASI</div><h1>OJOL<br><strong>NUSANTARA</strong></h1><p id="gateInfo">v2.1 · Simulator 3D · Layar penuh</p><button id="enter">KETUK UNTUK MASUK ▶</button></div>`);
+<div id="gate"><div class="eyebrow">JAKARTA TIMUR • BEKASI</div><h1>OJOL<br><strong>NUSANTARA</strong></h1><p id="gateInfo">v2.3 · Simulator 3D · Layar penuh</p><button id="enter">KETUK UNTUK MASUK ▶</button></div>`);
 document.querySelector('.game').classList.add('menu');
 byId('lobby').querySelector('h1').innerHTML='OJOL<br><strong>NUSANTARA</strong>';
 byId('lobby').querySelector('p').textContent='Jakarta Timur  /  Bekasi    •    Open World';
@@ -65,3 +65,33 @@ byId('openAbout').textContent='TENTANG';
 byId('about').querySelectorAll('p')[1].innerHTML='Jalan dan SPBU © OpenStreetMap contributors, ODbL 1.0. Jalan utama disederhanakan untuk permainan. Gedung, lalu lintas, dan pedagang adalah simulasi. Aset KayKit City Builder Bits oleh Kay Lousberg (CC0). Ketuk minimap untuk memilih tujuan. Gunakan joystick atau WASD untuk mengemudi.';
 byId('sound').parentElement.insertAdjacentHTML('afterend','<label>Musik latar<input type="checkbox" checked id="music"></label>');
 document.querySelector('.game').insertAdjacentHTML('beforeend','<button id="findGas">Cari SPBU</button><button id="pauseGame">Ⅱ Lobi</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" id="osm">© OpenStreetMap contributors · ODbL</a>');
+document.body.insertAdjacentHTML('beforeend',`<style>
+#device #phone{position:relative;width:min(94vw,356px);height:min(94dvh,735px);border:5px solid #090b0e;border-radius:35px;box-shadow:0 0 0 2px #9ba8b6,0 0 0 4px #28323c,0 20px 70px #0009}
+#device #phone.home{background:radial-gradient(ellipse 90% 57% at 92% 78%,#082878 24%,#3264ca 49%,#92eafa 52%,#76bfe7 54%,transparent 55%),radial-gradient(ellipse at 20% 84%,#9275eb 8%,#424eb6 45%,#0e2149 76%);color:white}
+#device #phone.home.sunset{background:radial-gradient(ellipse at 100% 90%,#ffb353 20%,#f4606a 47%,#7d437e 48%,#231742 75%)}
+#device #phone nav{display:none}
+#phone #status{cursor:pointer;padding:10px 20px}
+#phone #screen{min-height:0;padding:15px}
+#phone.home #screen{display:flex;flex-direction:column;gap:14px;text-align:center;align-items:stretch}
+#phone.home #screen>*{flex-shrink:0}
+#phone #screen .wallclock{margin:9% 0 6%;letter-spacing:.04em;color:white}
+.wallclock b{display:block;font:300 57px/1.3 system-ui;letter-spacing:-3px}
+#device #phone .phoneNotice{width:100%;text-align:left;padding:16px;border-radius:22px;background:#ffffffde;color:#183345;line-height:1.5}
+#device #phone .apps{margin:auto 0 4px;background:#ffffff22;border-radius:25px;padding:12px 3px}
+#device #phone .apps button{color:white;background:none;font-size:11px;padding:2px;font-weight:500}
+#phone .apps svg{width:clamp(40px,13vw,54px);height:clamp(40px,13vw,54px);border-radius:34%;box-shadow:inset 0 1px 3px #ffffff60,0 3px 8px #10164844}
+#phone #screen .quick{display:flex;gap:6px;justify-content:space-around;margin:8px 0}
+#phone #screen button{margin:3px 2px}
+#phone #screen .quick button{flex:1;margin:0;padding:11px 4px}
+#phone #screen #lum{width:100%;accent-color:#2783e0;padding:12px 0}
+#phone #android{background:#0002}#phone:not(.home) #android button{color:#173537}
+#phone.home #screen>button:not(.phoneNotice){background:#102456aa;color:white}
+#mobile.waiting:after{content:"1";border-radius:50%;background:#ff5144;position:absolute;top:-6px;right:-4px;font-size:11px;padding:2px 6px}
+#jobHint{position:absolute;top:24%;left:50%;transform:translateX(-50%);border-radius:16px;padding:9px 13px;font-size:12px;font-weight:750;background:#10292fee;color:white;max-width:43vw}
+#jobHint.ready{background:#c2ff56;color:#11291b;box-shadow:0 4px 0 #649b2a;min-height:46px}
+.handover #cockpit,.handover #dash,.handover #signalInfo,.handover #cameraMode,.handover .controls,.handover .ride,.handover #pauseGame,.handover .mapcard,.handover #findGas{display:none!important}
+.handover #jobHint{top:17%}
+#route{overflow-wrap:anywhere}
+@media(max-height:500px){#phone #screen .wallclock{margin:0}#phone .wallclock b{font-size:28px}#phone.home #screen{gap:4px;padding:5px 15px}#device #phone .apps{padding:3px}#phone .apps svg{height:36px;width:36px;padding:7px}#device #phone .phoneNotice{padding:7px 12px}#phone #screen .quick{margin:0}#jobHint{top:32%}#order #route{max-height:32px;overflow:auto}.right .order{max-height:calc(100dvh - 181px);overflow:auto}}
+@media(max-width:560px) and (orientation:portrait){#jobHint{top:34%}#order #route{max-height:58px;overflow:auto}}
+</style>`);
