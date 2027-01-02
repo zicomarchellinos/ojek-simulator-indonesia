@@ -1,7 +1,7 @@
 // Model lokal. Sumbu Z ke depan, Y ke atas. Sudut dalam radian.
 function rider(out,s,t){
  const {sin,cos,PI}=Math, tau=2*PI, v=s.speed, turn=s.turn, brake=s.dive;
- const yaw=!s.active?s.orbit:s.heading+turn*.045, lean=turn*v*.29;
+ const yaw=!s.active?s.orbit:s.heading+turn*.045, lean=s.active?s.lean:0;
  const bob=.009*sin((s.travel||0)*3)*v+.005*sin((s.travel||0)*6.3)*v;
  const breath=.009*sin(t*.0036), shift=turn*.05;
  const black=[.065,.08,.105], graphite=[.17,.20,.24], gold=[.89,.66,.31],
@@ -38,7 +38,7 @@ function rider(out,s,t){
   const w=[y*u[2],z*u[0]-x*u[2],-y*u[0]];
   skin([a,b].map((p,i)=>q=>p.map((k,j)=>k+(i?r2:r)*(u[j]*sin(q)+w[j]*cos(q)))),col,7);
  }
- const steer=turn*(.38-.26*v);
+ const steer=s.wheel||0;
  function pivot([x,y,z]){
   return [x*cos(steer)+(z-.51)*sin(steer),y,.51+(z-.51)*cos(steer)-x*sin(steer)];
  }
@@ -53,7 +53,7 @@ function rider(out,s,t){
   }
   rod(wheel(-.075,.265,0),wheel(.075,.265,0),.047,graphite);
  }
- const b=bob-.026*brake;
+ const b=bob+(s.suspension||0)-.034*brake;
  shell([[.23,.15,.37,.06],[.29,.19,.4,.06],[.32,.18,.39,.06]],black);
  shell([[.26,.13,.21,-.16],[.45,.195,.39,-.29],[.63,.225,.46,-.39],[.72,.185,.435,-.42],[.76,.16,.37,-.4]].map(([y,...r])=>[y+b,...r]),graphite);
  oval(0,.754+b,-.395,.195,.088,.45,black,14);

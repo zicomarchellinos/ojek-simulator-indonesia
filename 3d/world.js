@@ -79,7 +79,7 @@ const city=(()=>{
  }
  function step(s,dt,gas){
   const delta=s.speed*18*dt;
-  s.heading+=s.turn*dt*(1.95-.5*s.speed)*Math.min(1,s.speed*7);
+  s.heading+=s.yawRate*dt;
   s.x+=Math.sin(s.heading)*delta;s.z+=Math.cos(s.heading)*delta;s.travel=(s.travel||0)+delta;
   refresh(s);
   s.fuel=Math.max(0,s.fuel-delta*.003);s.energy=Math.max(0,s.energy-delta*.001);
@@ -129,6 +129,10 @@ function setupMap(s,save){
    for(const p of city.route)g.lineTo(x(p),y(p));
    g.lineWidth=3;g.strokeStyle='#b6fb47';g.stroke();
    g.fillStyle='#ffca45';g.beginPath();g.arc(x(city.goal),y(city.goal),5,0,7);g.fill();
+  }
+  if(!big){
+   g.fillStyle='#91ddfc';
+   for(const a of traffic.cars)g.fillRect(x(a)-1.5,y(a)-1.5,3,3);
   }
   g.fillStyle='#ff7967';
   for(const p of city.stations)g.fillRect(x(p)-2,y(p)-2,4,4);
