@@ -11,7 +11,7 @@ function makeRig(raw){
  const parents=joints.map((_,i)=>joints.findIndex(b=>b.children?.includes(i)));
  const palette=Array.from({length:index.length/6},(_,i)=>Array.from(colors.subarray(index[i*6]*4,index[i*6]*4+3),v=>v/255));
  const wardrobes=new Map();
- return (out,p,t,heading,walk,seat=0,talk=false,shirt=null,size=1,base=0)=>{
+ return (out,p,t,heading,walk,seat=0,talk=false,shirt=null,size=1,base=0,carry=0)=>{
   let shades=palette;
   if(shirt){
    const key=shirt.join();
@@ -29,6 +29,7 @@ function makeRig(raw){
     .4*k-.38*seat-gesture,-(run?1.04:.22)-.15*Math.abs(k)-.41*seat-gesture);
   
   }
+  for(const i of [4,8]){pose[i]+=(-.56-pose[i])*carry;pose[i+1]+=(-.98-pose[i+1])*carry}
   pose.push(talk?.42*Math.abs(Math.sin(t*.018)):0);
   const transforms=[];
   for(let i=0;i<joints.length;i++){

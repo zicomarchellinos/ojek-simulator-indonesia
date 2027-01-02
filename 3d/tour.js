@@ -88,7 +88,7 @@ function installTour(s,record,toast,save,update){
  #tourMenu #doneTour{width:100%}.menu #tourTools,.inside #tourTools,.handover #tourTools,.preview #tourTools{display:none}
  @media(max-height:500px){#tourTools{right:110px;bottom:8px}#tourTools button{padding:6px}}
  </style><div id="tourTools"><button id="service" hidden></button><button id="bikeMenu">Motor</button></div>
- <dialog id="tourMenu"><h2>Motor & kota</h2><div id="bikeStat"></div><div id="tourGrid"></div><button id="doneTour">Kembali</button></dialog>`);
+ <dialog id="tourMenu"><h2>Kendaraan & kota</h2><div id="bikeStat"></div><div id="tourGrid"></div><button id="doneTour">Kembali</button></dialog>`);
  const dlg=el('tourMenu'),grid=el('tourGrid'),service=el('service');
  function add(name,fn,on=true){
   const b=document.createElement('button');b.textContent=name;b.className=on?'':'off';b.onclick=fn;grid.append(b);
@@ -114,7 +114,7 @@ function installTour(s,record,toast,save,update){
     },false);
    }
   }else{
-   add(s.helmet?'Lepas helm':'Pakai helm',()=>{s.helmet=!s.helmet;menu()},s.helmet);
+   if(s.vehicle!=='car')add(s.helmet?'Lepas helm':'Pakai helm',()=>{s.helmet=!s.helmet;menu()},s.helmet);
    add(s.run?'Jalan santai':'Lari',()=>{s.run=!s.run;menu()},s.run);
   }
  }
@@ -135,10 +135,10 @@ function installTour(s,record,toast,save,update){
   if(!near)return;
   if(!s.ped)return toast('Turun lalu dekati '+near.name);
   if(near.name==='Bengkel'){
-   if(city.dist(s,near)>19)return toast('Parkir motor lebih dekat');
-   const fee=s.damage*500;if(!fee)return toast('Motor masih prima');
+   if(city.dist(s,near)>19)return toast('Parkir kendaraan lebih dekat');
+   const fee=s.damage*500;if(!fee)return toast('Kendaraan masih prima');
    if(s.cash<fee)return toast('Saldo kurang');
-   s.cash-=fee;s.damage=0;record('Servis bengkel',-fee);toast('Motor selesai diservis');
+   s.cash-=fee;s.damage=0;record('Servis bengkel',-fee);toast('Kendaraan selesai diservis');
   }else if(near.i===5||near.i===3||near.i===4){
    if(performance.now()<s.restUntil)return;
    s.restUntil=performance.now()+3200;s.ped.heading=Math.PI;
@@ -174,7 +174,8 @@ function installTour(s,record,toast,save,update){
   near=places.find(p=>city.dist(p,u)<(s.ped?4:15));
   const label=near?(near.name==='Bengkel'&&s.ped?'Servis Rp'+s.damage*500:near.name):'';
   if(label!==oldName){service.hidden=!label;service.textContent=oldName=label}
-  el('bikeMenu').textContent=s.ped?'Helm · '+(s.run?'Lari':'Jalan'):s.engine?'Motor':'Motor · OFF';
+  const labelVehicle=s.vehicle==='car'?'Mobil':'Motor';
+  el('bikeMenu').textContent=s.ped?(s.vehicle==='car'?'Mode · ':'Helm · ')+(s.run?'Lari':'Jalan'):labelVehicle+(s.engine?'':' · OFF');
  }
  return {tick,start};
 }

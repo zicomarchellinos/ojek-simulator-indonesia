@@ -11,7 +11,9 @@ function rider(out,s,t){
  const black=[.065,.08,.105], graphite=[.17,.20,.24], gold=s.gear?.rim?[.79,.86,.91]:[.89,.66,.31],
  silver=[.68,.76,.81], lime=[.66,.98,.22], green=[.02,.72,.35],
  navy=[.10,.15,.22], glass=[.22,.37,.48], white=[.94,1,.97];
+ let passengerSide=1;
  function world([x,y,z]){
+  x*=passengerSide;
   if(s.human){x*=s.size;y=y*s.size+s.base;z*=s.size}
   let a=x*cos(lean)+y*sin(lean);
   return [s.x+a*cos(yaw)+z*sin(yaw),y*cos(lean)-x*sin(lean)-.05,s.z+z*cos(yaw)-a*sin(yaw)];
@@ -181,6 +183,7 @@ function rider(out,s,t){
   if(!box)parcel(.12,.224,.194,white);
   return;
  }
+ passengerSide=exitSign(s);
  const walk=ease(0,.4),seat=ease(.48,.98),swing=ease(.37,.88);
  const lift=sin(PI*swing),stride=sin(walk*4*PI)*(1-walk);
  const x=-1.83+1.36*walk+.47*seat,z=-.67+.105*seat;

@@ -40,8 +40,8 @@ function installDrive(s,save){
  <div class="driving" id="dash"><div class="scale"><i id="rpm"></i></div><b id="digits">00</b> <small>km/j</small><span id="odo">TRIP 0,0 km</span></div>
  <button class="driving" id="cameraMode" aria-label="Ganti kamera"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v14H2Z"/><circle cx="12" cy="14" r="4"/></svg><span id="viewName"></span></button>
  <div class="driving" id="signalInfo" hidden><i></i><span id="lightText"></span></div>`);
- root.querySelector('.eyebrow').textContent='V3.3   /   SIMULATOR DRIVER';
- el('about').querySelector('p').textContent='v3.3 • Tahan GAS lalu arahkan joystick. Gunakan REM sebelum berbelok. Ketuk ikon kamera atau tekan C untuk beralih antara posisi pengemudi (FPS) dan belakang motor (TPS). Titik biru pada minimap adalah kendaraan. Lampu simpang mengikuti waktu simulasi.';
+ root.querySelector('.eyebrow').textContent='V3.4   /   SIMULATOR DRIVER';
+ el('about').querySelector('p').textContent='v3.4 • Tahan GAS lalu arahkan joystick. Gunakan REM sebelum berbelok. Ketuk ikon kamera atau tekan C untuk beralih antara posisi pengemudi (FPS) dan belakang motor (TPS). Titik biru pada minimap adalah kendaraan. Lampu simpang mengikuti waktu simulasi.';
  Object.assign(s,{lean:0,wheel:0,yawRate:0,suspension:0,chase:s.heading,travel:s.travel||0});
  function camera(){
   el('viewName').textContent=s.fps?'FPS':'TPS';
@@ -73,6 +73,7 @@ function installDrive(s,save){
   el('rpm').style.transform='scaleX('+s.speed+')';
   el('odo').textContent='TRIP '+(s.travel/1000).toFixed(1).replace('.',',')+' km';
   el('cockpit').style.transform='rotate('+(-s.lean*14)+'deg) translateY('+(s.dive*6)+'px)';
+  if(s.vehicle==='car')el('wheelDash').querySelector('svg').style.transform='rotate('+(s.wheel*175)+'deg)';
   const light=s.light;
   el('signalInfo').hidden=!light;
   if(light){
@@ -89,19 +90,21 @@ function installDrive(s,save){
   s.reverse=!!(backing&&(s.reverse||s.speed<.001));
   s.braking=!!(brake||input<-.14||(backing&&!s.reverse));
   const v=s.speed*18;
+  const car=s.vehicle==='car';
   const drag=.47+.0045*v*v;
   const traction=1-.24*s.wet;
-  const accel=s.braking?-7.6*traction:throttle*4.45*(1-.55*s.speed)*traction-drag-(s.tired&&s.speed>.55?3:0);
+  const accel=s.braking?-7.6*traction:throttle*(car?3.35:4.45)*(1-.55*s.speed)*traction-drag-(s.tired&&s.speed>.55?3:0);
   s.speed=s.reverse?Math.min(.075,s.speed+dt*.09):Math.min(1,Math.max(0,(v+dt*accel)/18));
   if(!s.reverse&&s.fuel<=0&&s.speed<.01)s.speed=0;
   s.turn=smooth(s.turn,Math.abs(steer)<.065?0:steer,steer?7:10);
   if(!s.reverse)s.speed=Math.min(s.speed,1-(s.damage||0)*.006);
   traffic.tick(s,dt);
   const velocity=(s.reverse?-1:1)*s.speed*18;
-  const lock=Math.min(.56,Math.atan(1.25*7.6/(velocity*velocity+1)));
+  const wheelbase=car?2.76:1.25;
+  const lock=Math.min(car?.52:.56,Math.atan(wheelbase*(car?5.7:7.6)/(velocity*velocity+1)));
   s.wheel=s.turn*lock;
-  s.yawRate=velocity*Math.tan(s.wheel)/1.25;
-  s.lean=smooth(s.lean,Math.atan(velocity*s.yawRate/9.81)*.72,6.8);
+  s.yawRate=velocity*Math.tan(s.wheel)/wheelbase;
+  s.lean=car?0:smooth(s.lean,Math.atan(velocity*s.yawRate/9.81)*.72,6.8);
   s.suspension=smooth(s.suspension,Math.sin(s.travel*1.3)*s.speed*.019+.009*throttle,11);
   city.step(s,dt,throttle);
   s.chase=smooth(s.chase,s.heading,8);

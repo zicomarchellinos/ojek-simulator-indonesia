@@ -137,7 +137,7 @@ function installPhone(s,save,update,media){
    screen.innerHTML='<small>MITRA '+(s.offline?'OFFLINE':'ONLINE')+'</small><h2>'+(s.trip?(j.phase==='pickup'?'Menuju titik ambil':'Sedang mengantar'):s.order?'Order baru':s.offline?'Istirahat':'Menunggu order')+'</h2>';
    if(j){
     const card=document.createElement('article');
-    const distance=Math.ceil(city.dist(s,city.nodes.get(s.trip?s.target:j.from)));
+    const distance=Math.ceil(city.dist(s,s.trip?deliveryTarget(s):city.nodes.get(j.from)));
     for(const line of [j.type+' · '+j.detail,'A   '+j.origin,'B   '+j.end,distance+' m ke titik '+(s.trip&&j.phase==='delivery'?'antar':'ambil'),rp(j.fare)]){
      const item=document.createElement('div');item.textContent=line;item.style.padding='7px 0';card.append(item);
     }

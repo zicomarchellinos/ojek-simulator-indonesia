@@ -55,7 +55,7 @@ document.body.insertAdjacentHTML('beforeend',`
  #phone #status{padding:4px 18px}#phone #android button{padding:1px 20px}
 }
 </style>
-<div id="gate"><div class="eyebrow">JAKARTA • BEKASI</div><h1>NARIK!<br><strong>JAKARTA</strong></h1><p id="gateInfo">v3.3 · Simulator 3D · Layar penuh</p><button id="enter">KETUK UNTUK MASUK ▶</button></div>`);
+<div id="gate"><div class="eyebrow">JAKARTA • BEKASI</div><h1>NARIK!<br><strong>JAKARTA</strong></h1><p id="gateInfo">v3.4 · Simulator 3D · Layar penuh</p><button id="enter">KETUK UNTUK MASUK ▶</button></div>`);
 document.querySelector('.game').classList.add('menu');
 byId('lobby').querySelector('h1').innerHTML='NARIK!<br><strong>JAKARTA</strong>';
 byId('lobby').querySelector('p').textContent='Jakarta Timur  /  Bekasi    •    Hidup sebagai driver';

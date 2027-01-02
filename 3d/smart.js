@@ -118,6 +118,7 @@ function installApps(s,screen,show,close,button,save,record,update,media,rp,cloc
    ['Suasana lobi','Jalan Nusantara'].forEach((title,i)=>add(title,()=>{media.music(i);show(8)},media.current()===i));
    add('Jeda musik',()=>{media.music(-1);show(8)});
   }else if(tab===9){
+   if(s.vehicle==='car')return card('Aksesori hanya tersedia untuk motor. Ganti kendaraan di Garasi.');
    card('Aksesori motor','h2');card('Saldo '+rp(s.cash));
    for(const [key,name,price] of [['rim','Pelek perak',18000],['trim','Lis merah',9000],['rack','Rak belakang',15000]]){
     const owned=s.gear[key]!=null;

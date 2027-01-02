@@ -94,9 +94,10 @@ const city=(()=>{
  function refresh(s){
   if(dist(s,center)>38){center={x:s.x,z:s.z};cache=around(s,185)}
   s.road=nearest(s,cache);
-  if(s.road.d>5.1){
+  const edge=s.vehicle==='car'?4.62:5.1;
+  if(s.road.d>edge){
    if(s.speed>.53&&Math.abs(s.road.dx*Math.cos(s.heading)-s.road.dz*Math.sin(s.heading))>.5)s.impact=true;
-   s.x=s.road.x+(s.x-s.road.x)*5.1/s.road.d;s.z=s.road.z+(s.z-s.road.z)*5.1/s.road.d;
+   s.x=s.road.x+(s.x-s.road.x)*edge/s.road.d;s.z=s.road.z+(s.z-s.road.z)*edge/s.road.d;
    s.speed*=.89;
   }
   s.station=stations.find(p=>dist(s,p)<20);
@@ -116,8 +117,8 @@ const city=(()=>{
   const moved=Math.hypot(s.x-startX,s.z-startZ);
   s.travel=(s.travel||0)+moved;
   if(!s.reverse&&!s.trip&&!s.order&&!s.returning&&s.speed>.07)s.searchMeters+=moved;
-  s.fuel=Math.max(0,s.fuel-moved*.003);s.energy=Math.max(0,s.energy-moved*.001);
-  if(s.trip)s.tripDist=s.distance-dist(s,nodes.get(s.target));
+  s.fuel=Math.max(0,s.fuel-moved*(s.vehicle==='car'?.005:.003));s.energy=Math.max(0,s.energy-moved*.001);
+  if(s.trip)s.tripDist=s.distance-dist(s,goal||nodes.get(s.target));
   else if(goal&&dist(s,goal)<15)navigate(s,null);
  }
  return {house,at,dist,edges,nodes,stations,refresh,init,navigate,step,nearest,around,
