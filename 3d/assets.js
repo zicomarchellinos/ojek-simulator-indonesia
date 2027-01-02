@@ -12,6 +12,44 @@ function strip(out,e,t,end,offset,w,h,c){
  out.push({pts:[a,b,d,b,d,f],c});
 }
 let scenery=[],anchor,actors=[];
+function drawJakarta(arr,s){
+ const ivory=[.96,.94,.84],glass=[.14,.39,.49],green=[.05,.49,.32],gold=[.84,.55,.19],red=[.89,.11,.12];
+ for(const {site:p,i} of jakarta){
+  if(city.dist(s,p)>175)continue;
+  const block=(x,y,z,w,h,d,c)=>cube(arr,p.x+x,y,p.z+z,w,h,d,c);
+  if(!i){
+   for(let j=0;j<19;j++){
+    const w=Math.sqrt(100-(j-9)**2)*2;
+    block(0,0,j-9,w,.54,1,ivory);block(0,.54,j-9,w-1,.1,1,[.15,.69,.86]);
+   }
+   for(let j=0;j<16;j++)block(7*Math.cos(j*Math.PI/8),.64,7*Math.sin(j*Math.PI/8),.16,1+j%2,.16,[.76,.95,1]);
+   block(0,.6,0,5,1,5,glass);
+   for(const k of [-1,1]){
+    block(k,1.6,0,1,9,1,ivory);block(k,10.6,0,.85,2.8,.8,gold);block(k,13.4,0,.65,.65,.65,gold);
+    for(let a=0;a<6;a++)block(k*(1.5+a*.22),13+a*.23,0,.35,.4,.35,gold);
+   }
+   continue;
+  }
+  block(0,0,0,39,.4,24,ivory);
+  if(i===2){
+   block(0,.4,0,31,7,14,glass);
+   for(let j=-16;j<=16;j++)block(j,7,0,1.02,2+6*Math.sin(Math.abs(j)*.16),19,green);
+  }else if(i===3){
+   block(0,.4,2,32,8,13,ivory);
+   block(0,.5,-5,25,6,1,glass);
+   for(let a=-12;a<=12;a+=4)block(a,.4,-8,1,7,1,ivory);
+   for(let a=0;a<6;a++)block(0,7.4+a*.6,-8,30-a*5,.65,4,ivory);
+   block(0,9,0,.16,9,.16,ivory);block(2,17,0,4,1,.12,red);block(2,16,0,4,1,.12,ivory);
+  }else{
+   const h=i===4?25:13;
+   block(0,.4,0,32,h,15,ivory);
+   for(let y=2;y<h;y+=3)block(0,y,0,31,1.6,15.3,glass);
+   block(0,4,0,36,.6,21,i===4?green:gold);
+   if(i===4){block(0,0,-8,7,h+2,2,green);block(0,19,-9.1,5,1.4,.3,ivory);block(0,17.2,-9.1,1.4,5,.3,ivory)}
+   else for(let a=-12;a<=12;a+=6){block(a,0,9,1,4,1,red);block(a,6,8,3,5,1,a%12?red:gold)}
+  }
+ }
+}
 function rebuild(s){
  const arr=[],plots=[],lamps=[],hd=s.quality==='high';
  actors=[];anchor={x:s.x,z:s.z,quality:s.quality};
@@ -41,7 +79,7 @@ function rebuild(s){
       lamps.push(lamp);model(arr,2,lamp,6,angle);
      }
     }
-    if(city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
+    if(jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
@@ -88,6 +126,7 @@ function rebuild(s){
   cube(arr,p.x,0,p.z,1.5,1.6,1.5,colors.red);
  }
  if(city.dist(s,city.house)<150)exterior(arr);
+ drawJakarta(arr,s);
  scenery=arr;
 }
 function buildScene(s,t){
@@ -131,3 +170,4 @@ function shadow(out,p,w,l,a){
   old=v;
  }
 }
+

@@ -1,9 +1,32 @@
 // Proyeksi lokal dalam meter. +Z utara dan +X timur.
+// Koridor permainan berskala ringkas. Pertahankan urutan ruas OSM untuk ID save lama.
+const jakarta=[
+ ['Bundaran HI',-820,4876,0,24],['Blok M',-1080,3900,0,-23],
+ ['Gedung DPR/MPR',-1390,4480,0,25],['Istana Merdeka',-820,5500,0,23],
+ ['RSCM',-300,4970,0,22]
+].map(([name,x,z,dx,dz],i)=>({name,x,z,i,site:{x:x+dx,z:z+dz}}));
+function extendCity(names,paths,pumps){
+ const id=([x,z])=>x*10000+z;
+ const street=(name,...points)=>paths.push([names.push(name)-1,...points.map(id)]);
+ const circle=Array.from({length:16},(_,i)=>[-820+Math.round(24*Math.sin(i*Math.PI/8)),4900+Math.round(24*Math.cos(i*Math.PI/8))]);
+ street('Bundaran HI',...circle,circle[0]);
+ street('Jalan MH Thamrin',circle[0],[-820,5200],[-820,5420],[-820,5500]);
+ street('Jalan Medan Merdeka Utara',[-1390,5500],[-820,5500],[-300,5500],[-100,5300]);
+ street('Jalan Jenderal Sudirman',circle[8],[-820,4650],[-940,4480],[-1080,4200],[-1080,3900]);
+ street('Jalan Asia Afrika',[-1080,3900],[-1390,3900],[-1390,4480],[-1390,4900],[-1390,5500]);
+ street('Jalan Gatot Subroto',[-1390,4480],[-940,4480],[-300,4480],[2,4507]);
+ street('Jalan Imam Bonjol',circle[4],[-570,4900],[-450,4970],[-300,4970],[-100,4970]);
+ street('Jalan Diponegoro',[-300,5500],[-300,4970],[-300,4480],[-300,3900],[-1080,3900]);
+ street('Jalan Kebon Kacang',circle[12],[-1390,4900]);
+ street('Koridor Salemba',[-100,5300],[-100,4970],[2,4507]);
+ pumps.push([-570,4900],[-1080,4200]);
+}
 const city=(()=>{
  const [names,paths,pumps]=streets, nodes=new Map(),edges=[],bins=new Map();
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ extendCity(names,paths,pumps);
  function point(id){
-  if(!nodes.has(id))nodes.set(id,{id,x:Math.floor(id/10000),z:id%10000,links:[]});
+  if(!nodes.has(id))nodes.set(id,{id,x:Math.floor(id/10000),z:((id%10000)+10000)%10000,links:[]});
   return nodes.get(id);
  }
  let nextId=-1;
@@ -44,6 +67,7 @@ const city=(()=>{
   }
   return best;
  }
+ for(const p of jakarta)p.node=nodes.get(p.x*10000+p.z);
  const stations=pumps.map(([x,z])=>{const n=nearest({x,z},around({x,z},320));return {...n,site:{x,z}}}).filter(p=>p.d<300);
  const house=nearest({x:2330,z:3776});
  let route=[],goal=null,cache=[],center={x:-500,z:-500};
@@ -71,7 +95,7 @@ const city=(()=>{
    s.speed*=.89;
   }
   s.station=stations.find(p=>dist(s,p)<20);
-  if(goal&&s.node!==s.road.node)navigate(s,goal);
+  if(goal&&s.node!==s.road.node){if(route[1]===s.road.node)route.shift();else navigate(s,goal)}
   s.node=s.road.node;
  }
  function init(s){
@@ -80,14 +104,14 @@ const city=(()=>{
   if(s.trip&&nodes.has(s.target))navigate(s,nodes.get(s.target));else s.trip=false;
  }
  function step(s,dt,gas){
-  const startX=s.x,startZ=s.z,delta=s.speed*18*dt;
+  const startX=s.x,startZ=s.z,delta=(s.reverse?-1:1)*s.speed*18*dt;
   s.heading+=s.yawRate*dt;
   s.x+=Math.sin(s.heading)*delta;s.z+=Math.cos(s.heading)*delta;
   refresh(s);
   const moved=Math.hypot(s.x-startX,s.z-startZ);
   s.travel=(s.travel||0)+moved;
-  if(!s.trip&&!s.order&&!s.returning&&s.speed>.07)s.searchMeters+=moved;
-  s.fuel=Math.max(0,s.fuel-delta*.003);s.energy=Math.max(0,s.energy-delta*.001);
+  if(!s.reverse&&!s.trip&&!s.order&&!s.returning&&s.speed>.07)s.searchMeters+=moved;
+  s.fuel=Math.max(0,s.fuel-moved*.003);s.energy=Math.max(0,s.energy-moved*.001);
   if(s.trip)s.tripDist=s.distance-dist(s,nodes.get(s.target));
   else if(goal&&dist(s,goal)<15)navigate(s,null);
  }
@@ -97,6 +121,19 @@ const city=(()=>{
 function setupMap(s,save){
  const c=document.querySelector('#minimap'),ctx=c.getContext('2d'),box=c.parentNode;
  let big=false,scale=1,cx,cz;
+ const panel=document.createElement('div');
+ panel.style.cssText='position:absolute;top:5px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center';
+ for(const p of jakarta){
+  const b=document.createElement('button');
+  b.style.cssText='background:#006445;color:white;border:1px solid #85edbc;border-radius:12px;padding:7px;font:bold 12px system-ui';
+  b.textContent=(p.i+1)+' · '+p.name;
+  b.onclick=()=>{
+   if(s.trip||s.order){b.textContent='Selesaikan order dulu';setTimeout(()=>b.textContent=(p.i+1)+' · '+p.name,1400);return}
+   s.returning=false;city.navigate(s,p);big=s.mapOpen=false;box.classList.remove('big');
+  };
+  panel.append(b);
+ }
+ panel.style.display='none';box.append(panel);
  box.title='Ketuk untuk melihat peta kota';
  c.onclick=e=>{
   if(big&&!s.trip){
@@ -121,14 +158,22 @@ function setupMap(s,save){
   if(c.width!==w*2||c.height!==h*2){c.width=w*2;c.height=h*2}
   const g=ctx;g.setTransform(2,0,0,2,0,0);
   g.fillStyle='#142e33';g.fillRect(0,0,w,h);
-  scale=big?Math.min(w/18500,h/8850):w/440;
-  cx=big?8850:s.x;cz=big?3920:s.z;
+  scale=big?Math.min(w/20400,h/11000):w/440;
+  cx=big?7970:s.x;cz=big?4250:s.z;
   const x=p=>w/2+(p.x-cx)*scale,y=p=>h/2-(p.z-cz)*scale;
   g.lineCap='round';g.lineJoin='round';g.beginPath();
   for(const e of big?city.edges:city.around(s,340)){
    g.moveTo(x(e.a),y(e.a));g.lineTo(x(e.b),y(e.b));
   }
   g.lineWidth=big?1.3:4;g.strokeStyle='#77939a';g.stroke();
+  panel.style.display=big?'flex':'none';
+  for(const p of jakarta){
+   const a=x(p),b=y(p);
+   g.fillStyle='#85ffbb';g.beginPath();g.arc(a,b,big?4:5,0,7);g.fill();
+   g.fillStyle='#fff';g.font='bold 10px system-ui';
+   const label=big?String(p.i+1):p.name;
+   g.fillText(label,Math.max(1,Math.min(w-g.measureText(label).width,a-4)),b-7);
+  }
   if(city.goal){
    g.beginPath();g.moveTo(x(s),y(s));
    for(const p of city.route)g.lineTo(x(p),y(p));
@@ -145,8 +190,9 @@ function setupMap(s,save){
   g.save();g.translate(x(s),y(s));g.rotate(s.heading);g.fillStyle='#fff';g.beginPath();g.moveTo(0,-9);g.lineTo(7,7);g.lineTo(0,4);g.lineTo(-7,7);g.closePath();g.fill();g.restore();
   g.fillStyle='white';g.font='bold 11px system-ui';
   if(big){
-   g.fillText('JAKARTA TIMUR',12,22);g.fillText('BEKASI',w-65,22);
+   g.fillText('JAKARTA',8,h-28);g.fillText('BEKASI',w-62,h-28);
    g.fillText(s.trip?'Ketuk untuk tutup':'Ketuk jalan untuk navigasi • Merah = SPBU',9,h-10);
   }else g.fillText('U ↑',6,13);
  };
 }
+

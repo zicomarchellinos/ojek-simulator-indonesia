@@ -20,6 +20,10 @@ function installDrive(s,save){
  #signalInfo i{display:inline-block;width:11px;height:11px;border-radius:100%;background:currentColor;margin-right:5px}
  #cockpit{position:absolute;inset:auto 0 0;width:100%;height:24%;pointer-events:none;transform-origin:center bottom}
  #rideBtn{touch-action:none;min-width:85px;user-select:none}
+ .game #ride{display:flex;align-items:center;gap:5px}
+ .game #reverseBtn{padding:0 8px;min-height:44px;background:#093f32;color:white;border:1px solid #95f5c3;font-size:11px;touch-action:none;user-select:none}
+ .game #reverseBtn:active{background:#dfefab;color:#003c23}
+ @media(max-width:480px){.game #rideBtn{padding:6px;min-width:64px;font-size:11px}.game #reverseBtn{padding:0 5px;font-size:10px}}
  #rideBtn:active{background:white}
  .game .ride{left:50%;bottom:max(21px,env(safe-area-inset-bottom))}
  @media(max-width:560px){#cameraMode{top:274px}#dash{width:116px;padding:6px 7px}#digits{font-size:28px}#odo{font-size:9px;letter-spacing:0}#signalInfo{top:102px;font-size:10px;padding:6px}#dash small{font-size:9px}}
@@ -52,11 +56,20 @@ function installDrive(s,save){
  gas.onpointerdown=e=>{gas.setPointerCapture(e.pointerId);s.throttle=true};
  gas.onlostpointercapture=()=>s.throttle=false;
  gas.oncontextmenu=e=>e.preventDefault();
+ const back=document.createElement('button');
+ back.id='reverseBtn';back.textContent='MUNDUR';gas.before(back);
+ const allowed=()=>s.active&&!s.indoor&&!s.exchange&&!s.phone&&!s.mapOpen&&!s.paused&&!s.breakOpen;
+ const stop=()=>{s.backHeld=false;if(s.reverse)s.speed=0;s.reverse=false};
+ back.onpointerdown=e=>{if(allowed()){back.setPointerCapture(e.pointerId);s.backHeld=true}};
+ back.onlostpointercapture=stop;back.oncontextmenu=e=>e.preventDefault();
+ addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&allowed())s.backHeld=true});
+ addEventListener('keyup',e=>{if(e.code==='KeyR')stop()});
+ for(const event of ['blur','fullscreenchange','visibilitychange'])addEventListener(event,stop,true);
  let elapsed=0;
  function hud(dt){
   elapsed+=dt;if(elapsed<.075)return;elapsed=0;
   const km=Math.round(s.speed*64.8);
-  el('digits').textContent=String(km).padStart(2,'0');
+  el('digits').textContent=(s.reverse?'R ':'')+String(km).padStart(2,'0');
   el('rpm').style.transform='scaleX('+s.speed+')';
   el('odo').textContent='TRIP '+(s.travel/1000).toFixed(1).replace('.',',')+' km';
   el('cockpit').style.transform='rotate('+(-s.lean*14)+'deg) translateY('+(s.dive*6)+'px)';
@@ -71,16 +84,19 @@ function installDrive(s,save){
  return (dt,input,steer,brake)=>{
   const smooth=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k));
   const throttle=s.fuel>0?Math.max(0,s.throttle?1:input):0;
-  s.braking=!!(brake||input<-.14);
+  if(s.reverse&&(!s.backHeld||throttle||brake||input<-.14))stop();
+  const backing=s.backHeld&&!throttle&&!brake&&input>=-.14;
+  s.reverse=!!(backing&&(s.reverse||s.speed<.001));
+  s.braking=!!(brake||input<-.14||(backing&&!s.reverse));
   const v=s.speed*18;
   const drag=.47+.0045*v*v;
   const traction=1-.24*s.wet;
   const accel=s.braking?-7.6*traction:throttle*4.45*(1-.55*s.speed)*traction-drag-(s.tired&&s.speed>.55?3:0);
-  s.speed=Math.min(1,Math.max(0,(v+dt*accel)/18));
-  if(s.fuel<=0&&s.speed<.01)s.speed=0;
+  s.speed=s.reverse?Math.min(.075,s.speed+dt*.09):Math.min(1,Math.max(0,(v+dt*accel)/18));
+  if(!s.reverse&&s.fuel<=0&&s.speed<.01)s.speed=0;
   s.turn=smooth(s.turn,Math.abs(steer)<.065?0:steer,steer?7:10);
   traffic.tick(s,dt);
-  const velocity=s.speed*18;
+  const velocity=(s.reverse?-1:1)*s.speed*18;
   const lock=Math.min(.56,Math.atan(1.25*7.6/(velocity*velocity+1)));
   s.wheel=s.turn*lock;
   s.yawRate=velocity*Math.tan(s.wheel)/1.25;
@@ -91,3 +107,4 @@ function installDrive(s,save){
   hud(dt);
  };
 }
+
