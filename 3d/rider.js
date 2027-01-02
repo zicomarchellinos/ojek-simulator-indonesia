@@ -1,3 +1,6 @@
+function human(out,p,t,shirt,role,walk=0,heading=Math.PI,size=1,base=.05,far=false){
+ rider(out,{human:true,active:true,x:p.x,z:p.z,heading,lean:0,speed:0,turn:0,dive:0,shirt,role,walk,size,base,far},t);
+}
 // Model lokal. Sumbu Z ke depan, Y ke atas. Sudut dalam radian.
 function rider(out,s,t){
  const {sin,cos,PI}=Math, tau=2*PI, v=s.speed, turn=s.turn, brake=s.dive;
@@ -8,6 +11,7 @@ function rider(out,s,t){
  silver=[.68,.76,.81], lime=[.66,.98,.22], green=[.02,.72,.35],
  navy=[.10,.15,.22], glass=[.22,.37,.48], white=[.94,1,.97];
  function world([x,y,z]){
+  if(s.human){x*=s.size;y=y*s.size+s.base;z*=s.size}
   let a=x*cos(lean)+y*sin(lean);
   return [s.x+a*cos(yaw)+z*sin(yaw),y*cos(lean)-x*sin(lean)-.05,s.z+z*cos(yaw)-a*sin(yaw)];
  }
@@ -38,6 +42,50 @@ function rider(out,s,t){
   const w=[y*u[2],z*u[0]-x*u[2],-y*u[0]];
   skin([a,b].map((p,i)=>q=>p.map((k,j)=>k+(i?r2:r)*(u[j]*sin(q)+w[j]*cos(q)))),col,7);
  }
+ if(s.human){
+  const shirt=s.shirt,skinTone=[.79,.52,.36],hair=[.095,.065,.055],n=s.far?5:10;
+  const swing=s.walk*sin(t*.011),hip=.89+.032*Math.abs(swing),top=hip+.49+breath;
+  const ball=(x,y,z,a,b,c,color)=>oval(x,y,z,a,b,c,color,n);
+  const seated=s.role==='bike';
+  shell([[hip-.09,.16,.12,0],[hip+.08,.16,.124,0],[top-.09,.217,.14,.012],[top,.198,.112,0],[top+.055,.082,.081,0]],shirt,n);
+  rod([0,top,0],[0,top+.15,0],.074,skinTone);
+  ball(0,top+.223,.016,.125,.166,.14,skinTone);
+  const helmet=seated||s.role==='driver'||s.role==='passenger',veil=s.role===1;
+  const cap=helmet?(s.role==='passenger'?white:green):veil?shirt:hair;
+  ball(0,top+.30,-.016,helmet?.163:.139,helmet?.15:.107,helmet?.18:.149,cap);
+  if(veil||helmet)ball(0,top+.195,-.058,.15,.182,.121,cap);
+  if(!s.far){
+   for(const d of [-1,1]){
+    ball(d*.047,top+.228,.147,.012,.015,.009,hair);
+    ball(d*.123,top+.20,0,.022,.038,.025,skinTone);
+    if(veil)ball(d*.126,top+.14,-.005,.035,.175,.124,shirt);
+   }
+   ball(0,top+.19,.152,.016,.024,.015,skinTone);
+   ball(0,top+.146,.14,.034,.006,.006,[.51,.19,.14]);
+   if(helmet)ball(0,top+.276,.119,.16,.066,.077,glass);
+   if(s.role==='driver'){
+    ball(0,top-.135,-.129,.105,.105,.022,black);
+    ball(0,top-.135,-.151,.061,.061,.012,lime);
+   }
+  }
+  for(const d of [-1,1]){
+   const k=swing*d,lift=Math.max(0,d*cos(t*.011)*s.walk);
+   const knee=[d*.105,hip-.39+.09*lift,.046+k*.155],foot=[d*.11,.102+.11*lift,.29*k-.08*lift];
+   if(!seated){
+    rod([d*.09,hip,0],knee,.1,navy,.073);
+    rod(knee,foot,.075,navy,.046);
+    ball(...knee,.074,.08,.075,navy);
+    ball(foot[0],foot[1]-.03,foot[2]+.047,.066,.065,.135,black);
+   }
+   const elbow=[d*.245,top-.235,-.045-k*.137],hand=[d*.234,top-.49+.065*Math.abs(k),.065-k*.265];
+   if(seated){elbow[2]=.14;hand[2]=.45;hand[1]=top-.32}
+   ball(d*.179,top-.045,0,.086,.086,.1,shirt);
+   rod([d*.18,top-.04,0],elbow,.084,shirt,.064);
+   rod(elbow,hand,.067,helmet?black:shirt,.04);
+   ball(...hand,.049,.073,.05,skinTone);
+  }
+  return;
+ }
  const steer=s.wheel||0;
  function pivot([x,y,z]){
   return [x*cos(steer)+(z-.51)*sin(steer),y,.51+(z-.51)*cos(steer)-x*sin(steer)];
@@ -67,6 +115,7 @@ function rider(out,s,t){
  rod([.21,.284,-.46],[.227,.37,-.819],.038,silver);
  oval(-.12,.28,-.45,.069,.096,.304,graphite);
  const hip=.86+b, shoulder=1.317+b+breath-.05*brake, reach=.025+brake*.096+v*.05;
+ if(!s.parked){
  oval(0,hip,-.161,.181,.118,.176,navy);
  shell([[hip,.156,.14,-.16],[hip+.12,.17,.134,-.12],[shoulder-.08,.216,.15,reach-.07],[shoulder,.224,.13,reach-.05],[shoulder+.055,.095,.08,reach-.04]],green,12);
  oval(shift,shoulder-.147,reach-.19,.119,.126,.032,black);
@@ -78,6 +127,7 @@ function rider(out,s,t){
  oval(hx,head+.026,hz-.01,.166,.166,.185,green,14);
  oval(hx,head+.02,hz+.11,.162,.113,.124,glass,14);
  oval(hx,head+.064,hz-.178,.066,.021,.017,white);
+ }
  for(const d of [-1,1]){
   const a=d*.077;
   rod(pivot([a,.26,.61]),pivot([a,.815+b,.48]),.025,silver);
@@ -88,6 +138,7 @@ function rider(out,s,t){
   const mirror=pivot([d*.37,1.196+b,.465]);
   rod(grip,mirror,.01,graphite);
   oval(...mirror,.082,.048,.025,glass);
+  if(s.parked)continue;
   const elbow=[d*.277+shift,shoulder-.219,.113+reach*.4];
   rod([d*.168,shoulder-.022,reach-.05],elbow,.09,green,.069);
   oval(...elbow,.071,.072,.075,black);
@@ -150,3 +201,4 @@ function rider(out,s,t){
   rod(elbow,hand,.06,coat,.044);oval(...hand,.046,.054,.054,skinColor);
  }
 }
+

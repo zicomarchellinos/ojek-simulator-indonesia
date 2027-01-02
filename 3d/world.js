@@ -136,7 +136,7 @@ function setupMap(s,save){
  panel.style.display='none';box.append(panel);
  box.title='Ketuk untuk melihat peta kota';
  c.onclick=e=>{
-  if(big&&!s.trip){
+  if(big&&!s.trip&&e.detail!==0){
    const r=c.getBoundingClientRect();
    const p=city.nearest({x:cx+(e.clientX-r.left-r.width/2)/scale,z:cz-(e.clientY-r.top-r.height/2)/scale});
    if(p.d<550)city.navigate(s,p);
@@ -158,8 +158,8 @@ function setupMap(s,save){
   if(c.width!==w*2||c.height!==h*2){c.width=w*2;c.height=h*2}
   const g=ctx;g.setTransform(2,0,0,2,0,0);
   g.fillStyle='#142e33';g.fillRect(0,0,w,h);
-  scale=big?Math.min(w/20400,h/11000):w/440;
-  cx=big?7970:s.x;cz=big?4250:s.z;
+  scale=big?Math.min(w/20400,h/11000):w/(s.ped?65:440);
+  cx=big?7970:(s.ped||s).x;cz=big?4250:(s.ped||s).z;
   const x=p=>w/2+(p.x-cx)*scale,y=p=>h/2-(p.z-cz)*scale;
   g.lineCap='round';g.lineJoin='round';g.beginPath();
   for(const e of big?city.edges:city.around(s,340)){
@@ -187,7 +187,15 @@ function setupMap(s,save){
   g.fillStyle='#ff7967';
   for(const p of city.stations)g.fillRect(x(p)-2,y(p)-2,4,4);
   g.fillStyle='#ffd089';g.font='bold 16px system-ui';g.fillText('⌂',x(city.house)-6,y(city.house)-6);
-  g.save();g.translate(x(s),y(s));g.rotate(s.heading);g.fillStyle='#fff';g.beginPath();g.moveTo(0,-9);g.lineTo(7,7);g.lineTo(0,4);g.lineTo(-7,7);g.closePath();g.fill();g.restore();
+  const viewer=s.ped||s;
+  if(!big)for(const p of stalls){
+   if(city.dist(viewer,p)>(s.ped?36:260))continue;
+   g.fillStyle='#7fffd3';g.font='bold 10px system-ui';
+   g.fillText('ATM + Warung',x(p)-28,y(p)-8);
+   g.fillRect(x(p)-2,y(p)-2,5,5);
+  }
+  if(s.ped){g.fillStyle='#ffd155';g.beginPath();g.arc(x(s),y(s),4,0,7);g.fill()}
+  g.save();g.translate(x(viewer),y(viewer));g.rotate(viewer.heading);g.fillStyle='#fff';g.beginPath();g.moveTo(0,-9);g.lineTo(7,7);g.lineTo(0,4);g.lineTo(-7,7);g.closePath();g.fill();g.restore();
   g.fillStyle='white';g.font='bold 11px system-ui';
   if(big){
    g.fillText('JAKARTA',8,h-28);g.fillText('BEKASI',w-62,h-28);

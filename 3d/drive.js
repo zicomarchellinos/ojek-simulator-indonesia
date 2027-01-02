@@ -58,7 +58,7 @@ function installDrive(s,save){
  gas.oncontextmenu=e=>e.preventDefault();
  const back=document.createElement('button');
  back.id='reverseBtn';back.textContent='MUNDUR';gas.before(back);
- const allowed=()=>s.active&&!s.indoor&&!s.exchange&&!s.phone&&!s.mapOpen&&!s.paused&&!s.breakOpen;
+ const allowed=()=>!s.ped&&s.active&&!s.indoor&&!s.exchange&&!s.phone&&!s.mapOpen&&!s.paused&&!s.breakOpen;
  const stop=()=>{s.backHeld=false;if(s.reverse)s.speed=0;s.reverse=false};
  back.onpointerdown=e=>{if(allowed()){back.setPointerCapture(e.pointerId);s.backHeld=true}};
  back.onlostpointercapture=stop;back.oncontextmenu=e=>e.preventDefault();
