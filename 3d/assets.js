@@ -82,9 +82,9 @@ function buildScene(s,t){
    for(const side of [-1,1])cube(out,q.x+.12*side,0,q.z+side*.14*Math.sin(t*.009),.16,.7,.18,colors.dark);
   }
  }
- if(city.goal&&city.dist(s,city.goal)<100)cube(out,city.goal.x,0,city.goal.z,.52,9,.52,[.58,1,.16]);
+ if(!s.exchange&&city.goal&&city.dist(s,city.goal)<100)cube(out,city.goal.x,0,city.goal.z,.52,9,.52,[.58,1,.16]);
  cube(out,s.x,-.047,s.z,.83,.009,1.17,[.1,.14,.15]);
- if(!s.active||!s.fps)rider(out,s,t);
+ if(!s.active||!s.fps||s.exchange)rider(out,s,t);
  out.staticFaces=scenery;
  return out;
 }

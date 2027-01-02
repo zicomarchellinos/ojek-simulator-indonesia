@@ -71,12 +71,6 @@ const city=(()=>{
   refresh(s);
   if(s.trip&&nodes.has(s.target))navigate(s,nodes.get(s.target));else s.trip=false;
  }
- function offer(s){
-  const options=junctions.filter(p=>dist(p,s)>420&&dist(p,s)<1800);
-  const p=options[Math.floor(Math.random()*options.length)]||junctions[0];
-  s.target=p.id;s.distance=Math.round(dist(p,s));s.fare=6000+Math.round(s.distance/20)*100;
-  s.destination=nearest(p).e.name||'Simpang '+(p.x>9600?'Bekasi':'Jakarta Timur');
- }
  function step(s,dt,gas){
   const delta=s.speed*18*dt;
   s.heading+=s.yawRate*dt;
@@ -86,7 +80,7 @@ const city=(()=>{
   if(s.trip)s.tripDist=s.distance-dist(s,nodes.get(s.target));
   else if(goal&&dist(s,goal)<15)navigate(s,null);
  }
- return {at,dist,edges,nodes,stations,refresh,init,navigate,offer,step,nearest,around,
+ return {at,dist,edges,nodes,stations,refresh,init,navigate,step,nearest,around,
  get roads(){return cache},get route(){return route},get goal(){return goal}};
 })();
 function setupMap(s,save){

@@ -31,49 +31,109 @@ function installPhone(s,save,update){
  <div id="device" hidden><section id="phone"><header><b id="phoneTime"></b><button id="shut">Tutup ×</button></header><nav></nav><div id="screen"></div></section></div>`);
  const el=id=>document.getElementById(id),screen=el('screen');
  let tab=-1,who=0;
- const tabs=['Order','Rekening','WhatsApp'];
+
  function button(parent,title,action,active=false){
   const b=document.createElement('button');b.textContent=title;b.onclick=action;
   if(active)b.className='on';parent.append(b);
  }
- function open(){
-  tab=-1;s.phone=true;s.speed=0;s.held=false;
-  el('device').hidden=false;
-  el('phoneTime').textContent='SAMSUNG  ·  Simulasi';
+ const apps=['Driver','Rekening','WhatsApp','Setelan'];
+ const paths=['M12 22Q4 13 4 9a8 8 0 1 1 16 0Q20 13 12 22M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M2 8L12 2L22 8ZM5 11V19M12 11V19M19 11V19M2 22H22','M4 17A10 10 0 1 1 8 21L2 22ZM8 7Q9 15 17 16L18 13L15 12L13 13L10 10L11 8Z','M3 6H21M3 12H21M3 18H21M7 3V9M16 9V15M9 15V21'];
+ const icons=['#00ae72','#3675f5','#10bd58','#747f94'];
+ const phone=el('phone');
+ let recent=[],locked=true,startY=null;
+ function show(n){
+  tab=n;
+  if(n>=0)recent=[n,...recent.filter(i=>i!==n)];
   render();
+ }
+ function open(){
+  if(s.exchange)return;
+  s.phone=true;s.speed=0;s.held=s.throttle=false;
+  el('device').hidden=false;show(locked?-2:-1);
  }
  function close(){s.phone=false;el('device').hidden=true;save()}
  el('mobile').onclick=open;el('shut').onclick=close;
  el('start').addEventListener('click',()=>el('mobile').hidden=false);
- el('phone').insertAdjacentHTML('afterbegin','<div id="status"></div>');
- el('phone').insertAdjacentHTML('beforeend','<div id="android"></div>');
- button(el('android'),'Ⅲ',()=>{tab=0;render()});
- button(el('android'),'▢',()=>{tab=-1;render()});
- button(el('android'),'‹',()=>{if(tab===-1)close();else{tab=-1;render()}});
+ phone.insertAdjacentHTML('afterbegin','<div id="status" role="button" aria-label="Panel cepat"></div>');
+ phone.insertAdjacentHTML('beforeend','<div id="android"></div>');
+ const unlock=()=>{locked=false;show(-1)};
+ button(el('android'),'Ⅲ',()=>locked?unlock():show(-3));
+ button(el('android'),'▢',unlock);
+ button(el('android'),'‹',()=>{if(tab===-1||locked)close();else show(-1)});
+ el('status').onclick=()=>{if(!locked)show(tab===-4?-1:-4)};
+ phone.addEventListener('touchstart',e=>{startY=e.touches[0].clientY},{passive:true});
+ phone.addEventListener('touchend',e=>{
+  const dy=e.changedTouches[0].clientY-startY;
+  if(tab===-2&&dy< -36)unlock();
+  else if(tab===-1&&dy>48)show(-4);
+  else if(tab===-4&&dy< -50)show(-1);
+ },{passive:true});
+ function notification(){
+  const notice=document.createElement('button');
+  notice.className='phoneNotice';
+  const j=s.job;
+  notice.textContent=j?(s.order?'Order masuk':j.phase==='pickup'?'Pengambilan':'Pengantaran')+' · '+j.type+' · '+rp(j.fare):'Driver online · '+(s.completed||0)+' order selesai';
+  notice.onclick=()=>{locked=false;show(0)};screen.append(notice);
+ }
+ function openApp(i){
+  if(s.sound)motorAudio.tone(600,.1);show(i);
+ }
+ function appIcon(i){
+  const app=document.createElement('button');
+  app.innerHTML='<svg viewBox="0 0 24 24" style="background:'+icons[i]+'" stroke="white" stroke-width="1.8" fill="none"><path d="'+paths[i]+'"/></svg>'+apps[i];
+  app.onclick=()=>openApp(i);return app;
+ }
  function render(){
-  el('status').innerHTML='<span>'+clock()+'</span><span>▴▴  5G  ▰ 87%</span>';
-  el('phone').classList.toggle('home',tab===-1);
-  if(tab===-1){
-   screen.innerHTML='<div style="text-align:center;margin-top:6%"><small>SAMSUNG</small><h1 style="font:300 54px system-ui;margin:4px">'+clock()+'</h1>Jakarta – Bekasi</div><div class="apps"></div><center><button id="exitPhone">Simpan HP</button></center>';
-   const icons=['M12 22Q4 13 4 9a8 8 0 1 1 16 0Q20 13 12 22M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M2 8L12 2L22 8ZM5 11V19M12 11V19M19 11V19M2 22H22','M4 17A10 10 0 1 1 8 21L2 22ZM8 7Q9 15 17 16L18 13L15 12L13 13L10 10L11 8Z'];
-   tabs.forEach((title,i)=>{
-    const app=document.createElement('button');
-    app.innerHTML='<svg viewBox="0 0 24 24" style="background:'+['#17ab72','#2285ff','#25bd62'][i]+'" stroke="white" stroke-width="1.8" fill="none"><path d="'+icons[i]+'"/></svg>'+title;
-    app.onclick=()=>{tab=i;motorAudio.tone(600,.09);render()};
-    screen.querySelector('.apps').append(app);
-   });
-   el('exitPhone').onclick=close;return;
+  phone.style.filter='brightness('+(s.brightness||1)+')';
+  phone.classList.toggle('sunset',!!s.theme);
+  phone.classList.toggle('home',tab<0);
+  el('status').innerHTML='<span>'+clock()+'</span><span>▂▄▆  5G  ▰ 87%</span>';
+  el('phoneTime').textContent=apps[tab]||'Samsung';
+  screen.replaceChildren();screen.scrollTop=0;
+  if(tab===-2||tab===-1){
+   screen.innerHTML='<div class="wallclock"><small>SAMSUNG</small><b>'+clock()+'</b><span>'+(s.x>9600?'Bekasi':'Jakarta Timur')+' · WIB</span></div>';
+   notification();
+   if(locked){
+    button(screen,'↑ Geser atau ketuk untuk membuka',unlock);
+   }else{
+    const dock=document.createElement('div');dock.className='apps';
+    apps.forEach((_,i)=>dock.append(appIcon(i)));screen.append(dock);
+    const quick=document.createElement('div');quick.className='quick';
+    button(quick,'Peta',()=>{close();el('minimap').click()});
+    button(quick,'Kunci',()=>{locked=true;show(-2)});
+    button(quick,'Simpan HP',close);screen.append(quick);
+   }
+   return;
   }
-
-  const nav=document.querySelector('#phone nav');nav.replaceChildren();
-  tabs.forEach((title,i)=>button(nav,title,()=>{tab=i;render()},i===tab));
-  screen.replaceChildren();
+  if(tab===-3){
+   screen.innerHTML='<h2>Aplikasi terbaru</h2>';
+   for(const i of recent)button(screen,apps[i]+'   ›',()=>show(i));
+   if(!recent.length)screen.append('Belum ada aplikasi terbuka.');
+   button(screen,'Kembali ke beranda',unlock);return;
+  }
+  if(tab===-4||tab===3){
+   screen.innerHTML='<h2>Panel cepat</h2><div class="quick"></div><label>Kecerahan layar HP<input id="lum" type="range" min="55" max="110" value="'+Math.round((s.brightness||1)*100)+'"></label>';
+   const row=screen.querySelector('.quick');
+   for(const [id,label] of [['sound','Suara'],['music','Musik'],['vibrate','Getar']]){
+    button(row,label,()=>{el(id).click();render()},el(id).checked);
+   }
+   el('lum').oninput=e=>{s.brightness=Number(e.target.value)/100;phone.style.filter='brightness('+s.brightness+')'};
+   button(screen,'Ganti wallpaper',()=>{s.theme=!s.theme;save();show(-1)});
+   notification();return;
+  }
   if(tab===0){
-   screen.innerHTML='<b>Order saya</b><h2>'+(s.trip?'Dalam perjalanan':s.order?'Order masuk':'Menunggu order')+'</h2>';
-   if(s.order||s.trip){
-    screen.insertAdjacentHTML('beforeend','<article>Penumpang · '+s.destination+'<h2>'+rp(s.fare)+'</h2>'+Math.ceil((s.distance-(s.trip?s.tripDist:0))*1)+' m lagi</article>');
-    if(s.order)for(const id of ['accept','decline'])button(screen,id==='accept'?'Ambil order':'Tolak',()=>{el(id).click();save();render()},id==='accept');
-   }else screen.append('Tutup HP untuk kembali mencari order.');
+   const j=s.job;
+   screen.innerHTML='<small>MITRA ONLINE</small><h2>'+(s.trip?(j.phase==='pickup'?'Menuju titik ambil':'Sedang mengantar'):s.order?'Order baru':'Menunggu order')+'</h2>';
+   if(j){
+    const card=document.createElement('article');
+    const distance=Math.ceil(city.dist(s,city.nodes.get(s.trip?s.target:j.from)));
+    for(const line of [j.type+' · '+j.detail,'A   '+j.origin,'B   '+j.end,distance+' m ke titik '+(s.trip&&j.phase==='delivery'?'antar':'ambil'),rp(j.fare)]){
+     const item=document.createElement('div');item.textContent=line;item.style.padding='7px 0';card.append(item);
+    }
+    screen.append(card);
+    if(s.order)for(const id of ['accept','decline'])button(screen,id==='accept'?'Ambil order':'Tolak',()=>{el(id).click();render()},id==='accept');
+    if(s.trip)button(screen,'Lihat rute',()=>{close();el('minimap').click()},true);
+   }else screen.append('Tutup HP untuk mencari order berikutnya.');
    button(screen,'Kembali berkendara',close);
   }else if(tab===1){
    screen.innerHTML='<b>Saldo game</b><h2>'+rp(s.cash)+'</h2>Kirim uang ke keluarga<div id="contacts"></div><h3>Mutasi terakhir</h3>';
