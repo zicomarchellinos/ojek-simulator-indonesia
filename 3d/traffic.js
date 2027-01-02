@@ -138,7 +138,10 @@ const traffic=(()=>{
     continue;
    }
    const bus=c.type===2;
-   if(c.type===0&&dist(c,s)<36)model(out,3,c,4.2,c.angle);
+   if(!bus&&dist(c,s)<(s.quality==='low'?31:54)){
+    const type=c.type===0?3:[10,11,12][c.id%3];
+    model(out,type,c,type===11?4.65:4.25,c.angle);
+   }
    else{
     const paint=bus?[.09,.69,.7]:c.type===1?[.82,.9,.94]:colors.yellow;
     part(0,.21,0,1.83,.75,4,paint);

@@ -3,7 +3,7 @@ function cube(arr,x,y,z,w,h,l,c){let x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-l/2,z1=z
 function ring(arr,x,y,z,r,thick,c){for(let i=0;i<10;i++){let a=i*Math.PI/5,b=(i+1)*Math.PI/5;let p=[x,y+Math.cos(a)*r,z+Math.sin(a)*r],q=[x,y+Math.cos(b)*r,z+Math.sin(b)*r],p2=[x+thick,y+Math.cos(a)*r,z+Math.sin(a)*r],q2=[x+thick,y+Math.cos(b)*r,z+Math.sin(b)*r];arr.push({pts:[p,q,q2,p,q2,p2],c:c.map(v=>v*.55)});arr.push({pts:[[x-thick,y+Math.cos(a)*r,z+Math.sin(a)*r],[x-thick,y+Math.cos(b)*r,z+Math.sin(b)*r],q,p,[x-thick,y+Math.cos(b)*r,z+Math.sin(b)*r],q],c})}}
 function model(out,id,p,scale,angle){
  const [verts,palette,faces]=kit[id],u=Math.cos(angle)*scale,v=Math.sin(angle)*scale;
- const points=verts.map(([x,y,z])=>[p.x+x*u+z*v,y*scale-.035,p.z+z*u-x*v]);
+ const points=verts.map(([x,y,z])=>[p.x+x*u+z*v,y*scale-.035+(p.base||0),p.z+z*u-x*v]);
  for(const [i,a,b,c,d] of faces)out.push({pts:d==null?[points[a],points[b],points[c]]:[points[a],points[b],points[c],points[a],points[c],points[d]],c:palette[i]});
 }
 function strip(out,e,t,end,offset,w,h,c){
@@ -17,6 +17,7 @@ function rebuild(s){
  actors=[];anchor={x:s.x,z:s.z,quality:s.quality};
  cube(arr,s.x,-.26,s.z,600,.12,600,[.4,.57,.36]);
  const list=city.around(s,hd?175:128);
+ let complex=0,props=0;
  for(const e of list){
   let angle=Math.atan2(e.dx,e.dz);
   strip(arr,e,-4,e.len+4,0,7,-.11,[.65,.66,.63]);
@@ -24,6 +25,13 @@ function rebuild(s){
   for(let t=2;t<e.len-2;t+=7)strip(arr,e,t,Math.min(t+3,e.len),0,.085,-.025,[1,.87,.49]);
   for(const side of [-1,1]){
    strip(arr,e,0,e.len,side*5.31,.075,-.028,colors.white);
+   for(let j=1;j<e.len-1;j+=1.55){
+    const v=city.at(e,j,side*5.84);
+    if(city.dist(s,v)<(hd?83:49)&&city.nearest(v,list).d>5.7){
+     const tone=(Math.floor(j/1.55)%2===0)?[.16,.19,.22]:[.78,.78,.72];
+     strip(arr,e,j-.77,j+.77,side*5.84,.16,.055,tone);
+    }
+   }
    for(let i=0;i<e.len;i+=16){
     const l=Math.min(i+8,e.len*.98),p=city.at(e,l,side*15),k=(e.i*17+i+side+1)%13;
     const d=city.dist(p,s);if(d>(hd?155:110))continue;
@@ -37,7 +45,10 @@ function rebuild(s){
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
-    if(k<4&&d<(hd?100:65))model(arr,k%2,p,8,angle-side*Math.PI/2);
+    if((k<5||k===7||k===10)&&d<(hd?100:65)&&complex++<(hd?22:10)){
+     const id=[0,1,4,5,6,7][(e.i+i+k)%6];
+     model(arr,id,p,id>=5?6.35:7.7,angle-side*Math.PI/2);
+    }
     else if(k===5||k===8){
      cube(arr,p.x,0,p.z,7,3.4,7,[.95,.77,.46]);
      cube(arr,p.x,3.4,p.z,8,.45,8,colors.red);
@@ -51,11 +62,19 @@ function rebuild(s){
      cube(arr,p.x,-.2,p.z,10,height,10,[[.64,.74,.82],[.85,.78,.67],[.46,.64,.73]][k%3]);
      for(let y=2;y<height-1;y+=3.3)cube(arr,p.x,y,p.z,10.1,1.43,10.1,[.23,.4,.51]);
      cube(arr,p.x,height-.2,p.z,6,1.45,5,colors.concrete);
+     if(k===6&&d<69)model(arr,13,{x:p.x,z:p.z,base:height+1.25},7,angle);
+     if(d<60)for(const m of [-3.3,0,3.3]){
+      cube(arr,p.x+m,0,p.z, .27,height,10.2,[.83,.81,.72]);
+      cube(arr,p.x,0,p.z+m,10.2,height,.27,[.83,.81,.72]);
+     }
+    }
+    if(k%2===1&&k!==5&&d<58&&city.nearest(q,list).d>7&&props++<12){
+     const id=[9,14,15][e.i%3];model(arr,id,q,id===9?5:4,angle-side*Math.PI/2);
     }
     if(k%2===0&&city.nearest(q,list).d>7){
      cube(arr,q.x,0,q.z,.37,3,.37,colors.roof);
-     cube(arr,q.x,2.7,q.z,3.7,2.5,3.7,[.18,.53,.28]);
-     cube(arr,q.x,5,q.z,2.6,1.3,2.6,[.35,.68,.27]);
+     if(d<(hd?85:56))model(arr,8,{x:q.x,z:q.z,base:1.98},15,angle);
+     else cube(arr,q.x,2.7,q.z,3.4,3,3.4,[.18,.53,.28]);
     }
    }
   }
@@ -94,8 +113,21 @@ function buildScene(s,t){
    cube(out,x,1.6,z,.4,.22,.42,colors.white);
   }
  }
- cube(out,s.x,-.047,s.z,.83,.009,1.17,[.1,.14,.15]);
+ shadow(out,s,.57,1.04,s.heading);
+ if(!s.preview&&s.active)for(const c of traffic.cars)if(city.dist(s,c)<48)shadow(out,c,c.type===3 ? .5:1,c.type===3?1:2.03,c.angle);
  if(!s.active||!s.fps||s.exchange)rider(out,s,t);
  out.staticFaces=scenery;
  return out;
+}
+
+function shadow(out,p,w,l,a){
+ const sn=Math.sin(a),cs=Math.cos(a);
+ const center=[p.x,-.034,p.z];
+ let old;
+ for(let j=0;j<=12;j++){
+  const x=w*Math.cos(j*Math.PI/6),z=l*Math.sin(j*Math.PI/6);
+  const v=[p.x+x*cs+z*sn,-.034,p.z+z*cs-x*sn];
+  if(j)out.push({pts:[center,old,v],c:[.11,.13,.15]});
+  old=v;
+ }
 }

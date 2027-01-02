@@ -1,4 +1,4 @@
-# Ojol Nusantara 3D v2.5
+# Ojol Nusantara 3D v2.5.1
 
 [Mainkan dalam layar penuh](https://zicomarchellinos.github.io/ojek-simulator-indonesia/3d/). Ketuk layar untuk mengaktifkan fullscreen dan audio. Browser harus mendukung WebGL dan Fullscreen API. Pilih Pengaturan untuk HD, suara dan musik. Gunakan joystick atau WASD. Ketuk minimap untuk memilih jalan saat tidak mengantar order. Cari SPBU menandai lokasi pengisian. Titik merah adalah akses SPBU. Buka HP untuk melihat order, rekening atau chat keluarga. Uang dan pesan hanya simulasi lokal.
 
@@ -34,3 +34,7 @@ Jalankan motor untuk mencari order. Setiap pencarian memerlukan 60–100 meter p
 Tekan Pulang untuk menuju rumah di dekat posisi awal. Saat sudah dekat, berhenti dan tekan Masuk rumah. Gunakan joystick atau WASD di dalam rumah. Ngobrol, bermain bersama anak, belanja makanan, membayar listrik dan air atau tidur. Tombol Kondisi di luar rumah menyediakan minum, makan dan istirahat. Kebutuhan rendah mengurangi kemampuan motor melaju cepat. Tagihan harian dibayar manual dari uang simulasi. Kemajuan tersimpan di peramban.
 
 Satu detik bermain memajukan waktu tiga menit. Langit, cahaya sekitar, sorot lampu, hujan, suara air dan kondisi aspal mengikuti waktu simulasi, bukan cuaca aktual. Kurangi kecepatan lebih awal saat jalan basah.
+
+## Presentasi v2.5.1
+
+Lobi dengan ilustrasi orisinal, musik opsional, pintasan layar penuh dan garasi. Pemain perlu mengaktifkan layar penuh untuk berkendara. Aset tambahan KayKit City Builder Bits (CC0) meliputi building_C/E/G/H_withoutBase, bush, bench, car_sedan, car_hatchback, car_stationwagon, watertower, trash_A dan firehydrant.
