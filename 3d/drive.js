@@ -73,6 +73,7 @@ function installDrive(s,save){
   el('rpm').style.transform='scaleX('+s.speed+')';
   el('odo').textContent='TRIP '+(s.travel/1000).toFixed(1).replace('.',',')+' km';
   el('cockpit').style.transform='rotate('+(-s.lean*14)+'deg) translateY('+(s.dive*6)+'px)';
+  if(s.vehicle==='car')el('gear37').textContent=(s.reverse?'R':!s.engine?(km?'N':'P'):'D'+(s.autoGear||1))+'  ·  '+km+' km/j';
   if(s.vehicle==='car')el('wheelDash').querySelector('svg').style.transform='rotate('+(s.wheel*175)+'deg)';
   const light=s.light;
   el('signalInfo').hidden=!light;
@@ -91,9 +92,15 @@ function installDrive(s,save){
   s.braking=!!(brake||input<-.14||(backing&&!s.reverse));
   const v=s.speed*18;
   const car=s.vehicle==='car';
+  const ratios=[1.14,1,.86,.76];
+  if(car){
+   s.autoGear=s.autoGear||1;
+   if(s.autoGear<4&&v>[0,4,8,13][s.autoGear])s.autoGear++;
+   else if(s.autoGear>1&&v<[0,0,3,7,12][s.autoGear])s.autoGear--;
+  }
   const drag=.47+.0045*v*v;
   const traction=1-.24*s.wet;
-  const accel=s.braking?-7.6*traction:throttle*(car?3.35:4.45)*(1-.55*s.speed)*traction-drag-(s.tired&&s.speed>.55?3:0);
+  const accel=s.braking?-7.6*traction:throttle*(car?3.35*ratios[s.autoGear-1]:4.45)*(1-.55*s.speed)*traction-drag-(s.tired&&s.speed>.55?3:0);
   s.speed=s.reverse?Math.min(.075,s.speed+dt*.09):Math.min(1,Math.max(0,(v+dt*accel)/18));
   if(!s.reverse&&s.fuel<=0&&s.speed<.01)s.speed=0;
   s.turn=smooth(s.turn,Math.abs(steer)<.065?0:steer,steer?7:10);

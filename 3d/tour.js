@@ -105,6 +105,14 @@ function installTour(s,record,toast,save,update){
    add(s.engine?'Matikan mesin':'Starter',()=>{if(s.engine)s.engine=false;else start();menu()},s.engine);
    add(['Lampu mati','Lampu dekat','Lampu jauh'][s.beam],()=>{s.beam=(s.beam+1)%3;menu()},s.beam);
    add('Hazard '+(s.hazard?'ON':'OFF'),()=>{s.hazard=!s.hazard;menu()},s.hazard);
+   if(s.vehicle==='car'){
+    add('Wiper · '+s.wiper,()=>{s.wiper=({Auto:'Aktif',Aktif:'Mati',Mati:'Auto'})[s.wiper];save();menu()});
+    if(city.dist(s,tol37.rest)<28)add('Istirahat · 30 menit',()=>{
+     if(s.speed>.005){el('bikeStat').textContent='Berhenti dulu';return}
+     s.energy=100;s.min+=30;if(s.min>=60){s.hour=(s.hour+1)%24;s.min-=60}
+     s.engine=false;save();update();dlg.close();toast('Energi pulih · 30 menit berlalu')
+    });
+   }
    add('Spion '+(s.mirror?'ON':'OFF'),()=>{s.mirror=!s.mirror;menu()},s.mirror);
    for(const name of new Set(places.map(p=>p.name))){
     add(name,()=>{

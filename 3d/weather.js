@@ -24,7 +24,8 @@ function installWeather(s){
   s.rain+=(s.targetRain-s.rain)*Math.min(1,dt*.8);
   s.wet+=(s.rain-s.wet)*dt*(s.rain>s.wet ? .42:.049);
   if(t-last<40)return;last=t;
-  if(s.indoor||s.rain<.018||s.preview){canvas.hidden=true;return}
+  const wiping=s.active&&s.vehicle==='car'&&s.fps&&!s.ped&&!s.exchange&&(s.wiper==='Aktif'||s.wiper==='Auto'&&s.rain>.04);
+  if(s.indoor||(!wiping&&s.rain<.018)||s.preview){canvas.hidden=true;return}
   canvas.hidden=false;
   const w=sky.clientWidth,h=sky.clientHeight;
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -41,6 +42,17 @@ function installWeather(s){
   for(let i=0;i<count/6;i++){
    const [u,v,k]=drops[i],r=(t*.013+v*8)%8;
    ctx.beginPath();ctx.ellipse(u*w,(.54+k*.43)*h,r*1.6,r*.38,0,0,Math.PI*2);ctx.stroke();
+  }
+  if(wiping){
+   const a=.17+1.05*(1-Math.cos(t*(.004+s.rain*.003))),r=Math.min(w*.4,h*.68);
+   ctx.save();
+   for(const x of [w*.42,w*.83]){
+    ctx.save();ctx.translate(x,h*.85);ctx.rotate(a);
+    ctx.clearRect(-r,-12,r*.8,24);
+    ctx.fillStyle='#1b272c';ctx.fillRect(-r*.7,-2,r*.7,4);
+    ctx.fillStyle='#080f13';ctx.fillRect(-r,-4,r*.68,8);ctx.restore()
+   }
+   ctx.restore()
   }
  }
  s.refreshWeather=change;change();return {change,frame};
