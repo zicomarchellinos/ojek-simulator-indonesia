@@ -244,16 +244,26 @@ if(abs(surface.y)<.25&&world.y>3.5&&closeUp>0.&&dist>4.){
   function draw(faces,state){
     gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const car=state.vehicle==='car'&&!state.ped;
     const lobby=!state.active&&!state.preview,fp=state.active&&state.fps&&!state.exchange;
-    const speed=state.speed,angle=state.active&&state.exchange?state.heading+1.07:state.active?(fp?state.heading:state.chase)+(state.look||0):0;
+    const speed=state.speed,angle=state.active&&state.exchange?state.heading+(car?1.23:1.07)*exitSign(state):state.active?(fp?state.heading:state.chase)+(state.look||0):0;
+    const hand=state.exchange&&state.job.phase==='delivery'&&state.job.kind&&state.job.stop;
     const dx=Math.sin(angle),dz=Math.cos(angle),aspectRatio=canvas.width/canvas.height;
-    const distance=state.active&&state.exchange?3.54:lobby?Math.max(3.35,2.1/aspectRatio):state.preview?Math.max(2.45,1.96/aspectRatio):fp?-.09:4.12+speed*.48;
+    const distance=car?(state.preview?Math.max(5.25,4.35/aspectRatio):state.exchange?Math.max(5.55,4.5/aspectRatio):fp?-.48:Math.max(6.15,3.2/aspectRatio)+speed*.5):state.active&&state.exchange?3.54:lobby?Math.max(3.35,2.1/aspectRatio):state.preview?Math.max(2.45,1.96/aspectRatio):fp?-.09:4.12+speed*.48;
     const pitch=fp ? .105+state.dive*.055:state.active ? .29+.03*state.dive:.30;
-    const height=state.active&&state.exchange?1.91:!state.active ? .81+distance*.31:fp?1.52+state.suspension-.045*state.dive:2.31+.1*speed;
-    const offset=lobby&&aspectRatio>1?distance*.26*aspectRatio:fp?state.lean*.89:0;
+    const height=car?(state.preview?.96+distance*.34:state.exchange?2.55:fp?1.43:2.88):state.active&&state.exchange?1.91:!state.active ? .81+distance*.31:fp?1.52+state.suspension-.045*state.dive:2.31+.1*speed;
+    const offset=car&&fp?.39:lobby&&aspectRatio>1?distance*.26*aspectRatio:fp?state.lean*.89:0;
     gl.uniform3f(lens,Math.cos(pitch),Math.sin(pitch),fp?Math.min(1.48,aspectRatio*1.89):1.65-.09*speed);
     gl.uniform2f(axis,dx,dz);
     gl.uniform3f(camera,state.x-dx*distance+dz*offset,height,state.z-dz*distance-dx*offset);
+    if(hand){
+      const d=Math.max(4.75,3.6/aspectRatio);
+      const target=curbPoint(hand,7.42);
+      const forwardX=-hand.dz*.56+hand.dx*.828,forwardZ=hand.dx*.56+hand.dz*.828;
+      gl.uniform2f(axis,forwardX,forwardZ);
+      gl.uniform3f(lens,.935,.355,1.4);
+      gl.uniform3f(camera,target.x-forwardX*d,1.17+.38*d,target.z-forwardZ*d);
+    }
     if(state.indoor&&state.active){
       gl.uniform2f(axis,0,1);
       gl.uniform3f(lens,.89,.456,1.55);
@@ -314,7 +324,7 @@ if(abs(surface.y)<.25&&world.y>3.5&&closeUp>0.&&dist>4.){
       gl.clearColor(.18+.44*state.sun,.24+.51*state.sun,.31+.54*state.sun,1);gl.clear(gl.COLOR_BUFFER_BIT);
       const a=Math.sin(state.heading),b=Math.cos(state.heading);
       gl.uniform3f(viewport,w0,h0,0);gl.uniform1f(aspect,-w/h);gl.uniform2f(axis,-a,-b);gl.uniform3f(lens,.99,.14,2.05);
-      gl.uniform3f(camera,state.x-a,1.5,state.z-b);
+      gl.uniform3f(camera,state.x-a*(car?2.24:1),1.5,state.z-b*(car?2.24:1));
       bind(bg);gl.drawArrays(gl.TRIANGLES,0,staticCount);bind(moving);gl.drawArrays(gl.TRIANGLES,0,count);
       gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(aspect,aspectRatio);
     }

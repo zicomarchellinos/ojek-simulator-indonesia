@@ -29,7 +29,7 @@ const motorAudio=(()=>{
   if(!master)return;
   const time=ac.currentTime;
   master.gain.setTargetAtTime(s.sound&&!s.paused&&s.active&&!document.hidden?1:0,time,.02);
-  const rpm=35+s.speed*91+Math.sin(t*.015)*1.2;
+  const rpm=s.vehicle==='car'?28+s.speed*67:35+s.speed*91+Math.sin(t*.015)*1.2;
   engine.frequency.setTargetAtTime(rpm,time,.08);
   filter.frequency.setTargetAtTime(150+s.speed*480,time,.08);
   rainGain.gain.setTargetAtTime((s.rain||0)*(s.indoor ? .025:.105),time,.28);

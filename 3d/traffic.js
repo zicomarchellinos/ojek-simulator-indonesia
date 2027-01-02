@@ -98,9 +98,9 @@ const traffic=(()=>{
   // Rem bantuan jika kendaraan tepat di depan.
   for(const c of fleet){
    const x=c.x-s.x,z=c.z-s.z,f=(s.reverse?-1:1)*(x*dx+z*dz);
-   if(f<=0||f>16||Math.abs(x*dz-z*dx)>(c.type===3 ? .77 : 1.22))continue;
-   const limit=Math.sqrt(Math.max(0,11*(f-(c.type===3?1.7:3.1))))/18;
-   if(!s.ped&&s.speed>.42&&f<3.3)s.impact=true;
+   if(f<=0||f>16||Math.abs(x*dz-z*dx)>((c.type===3 ? .77 : 1.22)+(s.vehicle==='car'?.54:0)))continue;
+   const limit=Math.sqrt(Math.max(0,11*(f-(c.type===3?1.7:3.1)-(s.vehicle==='car'?1.38:0))))/18;
+   if(!s.ped&&s.speed>.42&&f<(s.vehicle==='car'?4.6:3.3))s.impact=true;
    if(s.speed>limit){s.speed=limit;s.braking=true}
   }
  }

@@ -63,7 +63,7 @@ function installStreet(s,save,update,toast,record,life){
  find.textContent='ATM + Warung';find.style.cssText='background:#fff;color:#064831;border-radius:12px;padding:7px;font-weight:bold';
  el('minimap').parentNode.querySelector('div').append(find);
  find.onclick=()=>{
-  if(s.trip||s.order||s.ped){find.textContent='Naik motor tanpa order';setTimeout(()=>find.textContent='ATM + Warung',1600);return}
+  if(s.trip||s.order||s.ped){find.textContent='Naik kendaraan tanpa order';setTimeout(()=>find.textContent='ATM + Warung',1600);return}
   const p=near(s);s.returning=false;city.navigate(s,{...p.road,site:p,name:'ATM + Warung'});
   el('minimap').click();
  };
@@ -71,20 +71,20 @@ function installStreet(s,save,update,toast,record,life){
   if(s.ped&&!force){s.ped.mounting=true;s.ped.walk=0;return}
   s.helmet=true;
   s.ped=null;s.throttle=s.backHeld=s.reverse=false;s.chase=s.heading;
-  root.classList.remove('walking');toggle.textContent='Turun motor';
+  root.classList.remove('walking');toggle.textContent=s.vehicle==='car'?'Keluar mobil':'Turun motor';
  }
  toggle.onclick=()=>{
   if(s.ped){
    if(s.ped.mounting)return;
-   if(city.dist(s,s.ped)>2.6)return toast('Dekati motor di titik kuning');
-   if(s.helmet===false)return toast('Pakai helm di menu Motor');
+   if(city.dist(s,s.ped)>2.6)return toast('Dekati kendaraan di titik kuning');
+   if(s.vehicle!=='car'&&s.helmet===false)return toast('Pakai helm di menu Motor');
    mount();return;
   }
   if(s.fueling)return toast('Tunggu pengisian selesai');if(s.trip||s.order||s.exchange)return toast('Selesaikan atau tolak order dulu');
   if(s.speed>.005)return toast('Berhenti dulu untuk turun');
   s.speed=0;s.throttle=s.backHeld=s.reverse=false;
-  s.engine=false;s.signal=0;s.look=0;s.ped={blend:0,x:s.x-Math.cos(s.heading),z:s.z+Math.sin(s.heading),heading:s.heading,walk:0};
-  root.classList.add('walking');toast('Jalan dengan joystick • Motor ditandai kuning');
+  s.engine=false;s.signal=0;s.look=0;const side=s.vehicle==='car'?1.65:-1;s.ped={blend:0,x:s.x+side*Math.cos(s.heading),z:s.z-side*Math.sin(s.heading),heading:s.heading,walk:0};
+  root.classList.add('walking');toast('Jalan dengan joystick • Kendaraan ditandai kuning');
  };
  dialog.onclose=()=>{s.market=false;s.breakOpen=false};
  function show(atm,item=-1,message=''){
@@ -123,14 +123,16 @@ function installStreet(s,save,update,toast,record,life){
   if(m>.08){
    u.heading=Math.atan2(x,z);
    const q={x:u.x+x*step,z:u.z+z*step};
-   if(!places.some(p=>p.name==='Minimarket'&&((Math.abs(q.x-p.x)>4.6&&Math.abs(q.x-p.x)<5.22&&Math.abs(q.z-p.z)<3.3)||(Math.abs(q.x-p.x)<5&&Math.abs(q.z-p.z-3)<.28)))&&city.dist(q,s)<45&&city.dist(q,s)>.64&&city.nearest(q,city.roads).d<14&&
+   const dx=q.x-s.x,dz=q.z-s.z,sn=Math.sin(s.heading),cs=Math.cos(s.heading);
+   const clear=s.vehicle!=='car'||Math.abs(dx*cs-dz*sn)>1.12||Math.abs(dx*sn+dz*cs)>2.35;
+   if(clear&&!places.some(p=>p.name==='Minimarket'&&((Math.abs(q.x-p.x)>4.6&&Math.abs(q.x-p.x)<5.22&&Math.abs(q.z-p.z)<3.3)||(Math.abs(q.x-p.x)<5&&Math.abs(q.z-p.z-3)<.28)))&&city.dist(q,s)<45&&city.dist(q,s)>.64&&city.nearest(q,city.roads).d<14&&
      !stalls.some(p=>Math.abs(q.x-p.x)<2.18&&Math.abs(q.z-p.z)<1.52||city.dist(q,p.atm)<.97)){
     u.x=q.x;u.z=q.z;
    }
   }
   traffic.tick(s,dt);
   const d=city.dist(u,s);
-  toggle.textContent=d<=2.6?'Naik motor':'Motor · '+Math.ceil(d)+' m';
+  toggle.textContent=d<=2.6?(s.vehicle==='car'?'Masuk mobil':'Naik motor'):(s.vehicle==='car'?'Mobil':'Motor')+' · '+Math.ceil(d)+' m';
   for(const id of ['atm','snack']){
    const b=el(id),r=range(id==='atm');
    b.disabled=r>3.2;b.textContent=(id==='atm'?'ATM':'Warung')+(b.disabled?' · '+Math.ceil(r)+' m':' • Buka');

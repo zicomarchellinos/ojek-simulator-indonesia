@@ -81,7 +81,7 @@ function rebuild(s){
       lamps.push(lamp);model(arr,2,lamp,6,angle);cube(arr,lamp.x,5.02,lamp.z,.48,.19,.48,[1,.86,.52]);
      }
     }
-    if(places.some(a=>city.dist(a,p)<14)||stalls.some(a=>city.dist(a,p)<12)||jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
+    if(s.frontage&&city.dist(s.frontage,p)<13||places.some(a=>city.dist(a,p)<14)||stalls.some(a=>city.dist(a,p)<12)||jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
@@ -132,12 +132,16 @@ function rebuild(s){
  roadside(arr,s,list,plots);arr.lamps=lamps;scenery=arr;
 }
 function buildScene(s,t){
+ const curb=s.job?.phase==='delivery'?s.job.stop:s.lastCurb;
+ if(curb!==s.frontStop){s.frontStop=curb;s.frontage=curb?.kind?curbPoint(curb,12.5):null;anchor=null}
  if(!anchor||city.dist(anchor,s)>22||anchor.quality!==s.quality)rebuild(s);
  const out=[];
+ if(s.active)drawDelivery(out,s,t);
  if(s.active){traffic.paint(out,s);urbanActors(out,s,t)}
  let count=0;
  if(!s.preview)for(const e of actors){
   const q=city.at(e,(t*.0013+e.i*3)%e.len,6.1);
+  if(s.frontage&&city.dist(q,s.frontage)<8)continue;
   if(city.dist(q,s)<55){
    if(city.dist(q,s)<(s.quality==='low'?23:38)&&count++<(s.quality==='low'?4:9))
     human(out,q,t,e.i%2?colors.blue:colors.red,3,1,Math.atan2(e.dx,e.dz),1,.05,city.dist(q,s)>12);
@@ -151,12 +155,16 @@ function buildScene(s,t){
    human(out,{x:x+1,z},t,[.98,.49,.13],'passenger',0,Math.atan2(s.x-x,s.z-z));
   }
  }
- if(s.ped&&s.active){
-  rider(out,{...s,parked:true,turn:0,lean:-.115,wheel:0},t);
+ const car=s.vehicle==='car';
+ const handoff=s.exchange&&s.job.phase==='delivery'&&s.job.kind&&s.job.stop;
+ if(handoff){
+  if(car)mpv(out,{...s,ped:true,trip:false},t);else rider(out,{...s,parked:true,trip:false},t);
+ }else if(s.ped&&s.active){
+  if(car)mpv(out,s,t);else rider(out,{...s,parked:true,turn:0,lean:-.115,wheel:0},t);
   const u=s.ped,k=u.blend??1;
   const body={x:s.x+(u.x-s.x)*k,z:s.z+(u.z-s.z)*k};
-  if(s.helmet!==false)driverRig(out,body,t,u.heading,u.walk,t<s.restUntil?1:1-k,t<s.restUntil);else human(out,body,t,[.02,.72,.35],s.helmet===false?0:'driver',u.walk,u.heading,1,.05+.14*Math.sin(k*Math.PI));
- }else if(!s.active||!s.fps||s.exchange)rider(out,s,t);
+  if(car)citizenRig(out,body,t,u.heading,u.walk,t<s.restUntil?1:1-k,false,[.02,.72,.35]);else if(s.helmet!==false)driverRig(out,body,t,u.heading,u.walk,t<s.restUntil?1:1-k,t<s.restUntil);else human(out,body,t,[.02,.72,.35],s.helmet===false?0:'driver',u.walk,u.heading,1,.05+.14*Math.sin(k*Math.PI));
+ }else if(!s.active||!s.fps||s.exchange)(car?mpv:rider)(out,s,t);
  out.staticFaces=scenery;
  return out;
 }
