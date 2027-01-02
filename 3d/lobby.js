@@ -1,0 +1,50 @@
+function installLobby(s,musicMode){
+ const el=id=>document.getElementById(id),lobby=el('lobby'),box=lobby.querySelector('.box');
+ const svg=d=>'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="'+d+'"/></svg>';
+ const art={
+  start:'M6 4L20 12 6 20Z',
+  inspect:'M3 21V8L12 3 21 8V21H17V11H7V21ZM7 15H17M7 18H17',
+  openSettings:'M3 7H7M12 7H21M3 17H13M18 17H21M7 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+  openAbout:'M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20'
+ };
+ const titles=['Mulai narik','Garasi','Pengaturan','Panduan & kredit'];
+ for(const [i,id] of Object.keys(art).entries()){
+  el(id).innerHTML=svg(art[id])+'<span>'+titles[i]+'</span>'+(i?'':'<b>›</b>');
+ }
+ const pin=svg('M12 22C8 17 4 13 4 9a8 8 0 1 1 16 0c0 4-4 8-8 13ZM9 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0');
+ lobby.insertAdjacentHTML('afterbegin','<div class="cinema"></div><header class="studio">'+pin+' NUSANTARA <em>SIM</em></header><div class="utilities"><button id="tune"></button><button id="expand" aria-label="Layar penuh">'+svg('M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15')+'</button></div>');
+ lobby.insertAdjacentHTML('beforeend','<footer><span>V 2.5.1</span><span id="shift"></span></footer>');
+ box.querySelector('.eyebrow').textContent='JAKARTA TIMUR  ·  BEKASI';
+ box.querySelector('h1').innerHTML='OJOL<br><strong>NUSANTARA</strong>';
+ box.querySelector('p').remove();
+ const tune=el('tune');
+ let enabled=false;
+ function label(){tune.textContent=enabled&&el('music').checked?'♫  Musik aktif':'♫  Aktifkan musik'}
+ function badge(){
+  el('shift').textContent=(s.x>9600?'BEKASI':'JAKARTA')+'   /   '+[s.hour,s.min].map(x=>String(x).padStart(2,'0')).join('.')+' WIB';
+  el('start').querySelector('span').textContent=s.indoor?'Masuk rumah':s.trip?'Lanjut order':s.travel>0?'Lanjut narik':'Mulai narik';
+  label();
+ }
+ badge();
+ tune.onclick=()=>{el('music').checked=!(enabled&&el('music').checked);enabled=true;motorAudio.start();musicMode();label()};
+ el('music').addEventListener('change',()=>{enabled=true;label()});
+ el('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():el('enter').click();
+ const run=el('start').onclick;
+ el('start').onclick=async()=>{
+  enabled=true;motorAudio.start();
+  if(!document.fullscreenElement&&!document.webkitFullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches){
+   await el('enter').onclick();
+   if(s.paused||!(document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode: fullscreen)').matches)){
+    el('gate').classList.remove('hidden');return
+   }
+  }
+  run();
+ };
+ el('pauseGame').addEventListener('click',()=>{enabled=true;badge()});
+ for(const id of ['inspect','openSettings','openAbout']){
+  el(id).addEventListener('click',()=>{enabled=true;musicMode();label()});
+ }
+ el('about').innerHTML='<div class="eyebrow">OJOL NUSANTARA · 2.5.1</div><h2>Panduan & kredit</h2><p>Tahan GAS dan arahkan joystick, atau gunakan WASD. Ketuk kamera untuk berpindah sudut pandang. Rem lebih awal saat hujan.</p><p>Berkendara 60–100 m untuk mencari order. Ikuti garis hijau, berhenti dalam 15 m dari penjemputan dan tekan tombol ambil. Ulangi di tujuan untuk menerima tarif.</p><p>Ketuk Pulang untuk kembali ke keluarga. Buka Kondisi untuk makan, minum, atau istirahat.</p><p>Jalan dan SPBU © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL. Aset kota KayKit City Builder Bits, Kay Lousberg · CC0. Kota, keluarga, dan transaksi disimulasikan.</p><button id="closeGuide" class="close">Kembali</button>';
+ el('closeGuide').onclick=()=>el('about').classList.add('hidden');
+ el('gate').classList.add('hidden');
+}

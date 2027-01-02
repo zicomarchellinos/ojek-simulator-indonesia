@@ -29,7 +29,7 @@ cv.onpointermove=e=>{
 };
 cv.onlostpointercapture=()=>drag=null;
 function frame(t){
- if(state.paused||state.breakOpen||document.hidden||state.phone||state.mapOpen){
+ if((!state.active&&!state.preview)||state.paused||state.breakOpen||document.hidden||state.phone||state.mapOpen){
   last=t;
   if(state.mapOpen)mini(t);
   motorAudio.tick(state,t);
@@ -80,7 +80,7 @@ brakeButton.onpointerdown=e=>{brakeButton.setPointerCapture(e.pointerId);state.h
 brakeButton.onlostpointercapture=()=>state.held=false;
 $('#horn').onpointerdown=()=>{toast('Tiiin!');if($('#vibrate').checked)navigator.vibrate?.(60);if(state.sound){motorAudio.tone(440,.34,.13);motorAudio.tone(552,.32,.08)}};
 const tracks=['lobby','ride'].map(name=>{const a=new Audio(name+'.mp3');a.loop=true;a.volume=name==='ride'?.19:.33;return a});
-state.paused=true;
+state.paused=false;
 function musicMode(){
  tracks.forEach((a,i)=>{
   if(!state.paused&&!document.hidden&&$('#music').checked&&i===Number(state.active))a.play().catch(()=>{});
@@ -91,7 +91,7 @@ $('#music').onchange=musicMode;
 document.addEventListener('visibilitychange',musicMode);
 function fullscreenChanged(){
  const full=!!(document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode: fullscreen)').matches);
- state.paused=!full;$('#gate').classList.toggle('hidden',full);
+ state.paused=state.active&&!full;$('#gate').classList.toggle('hidden',!state.paused);
  if(!full){state.throttle=false;state.speed=0;state.held=false;axisX=axisY=0;keys={};$('#enter').textContent='LANJUT LAYAR PENUH';save()}
  musicMode();resize();
 }
@@ -105,16 +105,17 @@ $('#enter').onclick=async()=>{
   if(!ask)throw Error();
   await ask.call(root);
   fullscreenChanged();
- }catch{$('#gateInfo').textContent='Layar penuh diperlukan. Buka tautan di Chrome Android atau komputer.'}
+ }catch{state.paused=true;$('#gate').classList.remove('hidden');$('#gateInfo').textContent='Layar penuh diperlukan. Buka tautan di Chrome Android atau komputer.'}
 };
 $('#pauseGame').onclick=()=>{
  state.active=false;state.throttle=false;state.speed=0;state.held=false;state.turn=state.lean=state.wheel=0;$('#mobile').hidden=true;
  $('.game').classList.add('menu');$('#lobby').classList.remove('hidden');
- $('#start').textContent='▶  LANJUT MAIN';musicMode();save();
+ musicMode();save();
 };
 const record=installPhone(state,save,update);const orders=installOrders(state,save,update,toast,record);
 const life=installLife(state,save,update,toast,record);
 const weather=installWeather(state);
 life.paint();
+installLobby(state,musicMode);
 $('#fuelPanel').style.opacity='.78';requestAnimationFrame(frame);update();
 })();
