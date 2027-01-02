@@ -28,7 +28,7 @@ function installOrders(s,save,update,toast,record){
  }
  resetSearch();
  function offer(){
-  if(s.reverse||city.goal?.site&&city.goal?.name||s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
+  if(s.offline||s.reverse||city.goal?.site&&city.goal?.name||s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
   const first=nearby(s.road.node,51,85,s.heading);
   if(!first)return;
   const a=first.node,second=nearby(a,120,235,Math.atan2(a.x-s.x,a.z-s.z));
@@ -97,7 +97,9 @@ function installOrders(s,save,update,toast,record){
     }else{
      s.cash+=j.fare;record(j.type+' · '+j.detail,j.fare);
      s.rating=Math.min(5,s.rating+.01);s.completed=(s.completed||0)+1;
-     clear();update();motorAudio.tone(930,.46);toast(j.type+' selesai · +'+money(j.fare));return;
+     const bonus=s.completed%5===0?5000:0;
+     if(bonus){s.cash+=bonus;record('Bonus 5 order',bonus)}
+     clear();update();motorAudio.tone(930,.46);toast(j.type+' selesai · +'+money(j.fare+bonus)+(bonus?' termasuk bonus':''));return;
     }
    }
   }
