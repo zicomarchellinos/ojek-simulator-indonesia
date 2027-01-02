@@ -1,0 +1,142 @@
+// Proyeksi lokal dalam meter. +Z utara dan +X timur.
+const city=(()=>{
+ const [names,paths,pumps]=streets, nodes=new Map(),edges=[],bins=new Map();
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ function point(id){
+  if(!nodes.has(id))nodes.set(id,{id,x:Math.floor(id/10000),z:id%10000,links:[]});
+  return nodes.get(id);
+ }
+ for(const row of paths)for(let i=2;i<row.length;i++){
+  const a=point(row[i-1]),b=point(row[i]),len=dist(a,b);
+  if(!len)continue;
+  const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
+  const e={a,b,len,dx,dz,name:names[row[0]],i:edges.length};
+  edges.push(e);a.links.push([b,len]);b.links.push([a,len]);
+  for(let k=0;k<=Math.ceil(len/28);k++){
+   const f=Math.min(len,k*28),key=Math.floor((a.x+dx*f)/80)*1000+Math.floor((a.z+dz*f)/80);
+   if(!bins.has(key))bins.set(key,new Set());
+   bins.get(key).add(e);
+  }
+ }
+ function around(p,r=110){
+  let set=new Set();
+  for(let i=Math.floor((p.x-r-20)/80);i<=Math.floor((p.x+r+20)/80);i++)
+   for(let j=Math.floor((p.z-r-20)/80);j<=Math.floor((p.z+r+20)/80);j++){
+    const list=bins.get(i*1000+j);if(list)for(const e of list)set.add(e);
+   }
+  return [...set];
+ }
+ function at(e,t,w=0){return {x:e.a.x+e.dx*t+e.dz*w,z:e.a.z+e.dz*t-e.dx*w}}
+ function nearest(p,list=edges){
+  let best={d:Infinity};
+  for(const e of list){
+   const t=clamp((p.x-e.a.x)*e.dx+(p.z-e.a.z)*e.dz,0,e.len);
+   const q=at(e,t),d=dist(p,q);
+   if(d<best.d)best={...q,e,t,d,node:t<e.len/2?e.a:e.b};
+  }
+  return best;
+ }
+ const stations=pumps.map(([x,z])=>{const n=nearest({x,z},around({x,z},320));return {...n,site:{x,z}}}).filter(p=>p.d<300);
+ const junctions=[...nodes.values()].filter(n=>n.links.length>=3);
+ let route=[],goal=null,cache=[],center={x:-500,z:-500};
+ function navigate(s,target){
+  goal=target;route=[];
+  if(!target)return;
+  const from=s.road.node,to=target.node||target;
+  const queue=[from],cost=new Map([[from,0]]),prev=new Map();
+  while(queue.length){
+   queue.sort((a,b)=>cost.get(b)-cost.get(a));
+   const u=queue.pop();if(u===to)break;
+   for(const [v,len] of u.links){
+    const d=cost.get(u)+len;
+    if(d<(cost.get(v)??Infinity)){cost.set(v,d);prev.set(v,u);queue.push(v)}
+   }
+  }
+  for(let n=to;n;n=prev.get(n))route.unshift(n);
+  if(target.node)route.push(target);
+ }
+ function refresh(s){
+  if(dist(s,center)>38){center={x:s.x,z:s.z};cache=around(s,185)}
+  s.road=nearest(s,cache);
+  if(s.road.d>5.1){
+   s.x=s.road.x+(s.x-s.road.x)*5.1/s.road.d;s.z=s.road.z+(s.z-s.road.z)*5.1/s.road.d;
+   s.speed*=.89;
+  }
+  s.station=stations.find(p=>dist(s,p)<20);
+  if(goal&&s.node!==s.road.node)navigate(s,goal);
+  s.node=s.road.node;
+ }
+ function init(s){
+  if(!s.world||nearest(s).d>7){s.x=2330;s.z=3776;s.heading=1.53;s.trip=false;s.world=1}
+  refresh(s);
+  if(s.trip&&nodes.has(s.target))navigate(s,nodes.get(s.target));else s.trip=false;
+ }
+ function offer(s){
+  const options=junctions.filter(p=>dist(p,s)>420&&dist(p,s)<1800);
+  const p=options[Math.floor(Math.random()*options.length)]||junctions[0];
+  s.target=p.id;s.distance=Math.round(dist(p,s));s.fare=6000+Math.round(s.distance/20)*100;
+  s.destination=nearest(p).e.name||'Simpang '+(p.x>9600?'Bekasi':'Jakarta Timur');
+ }
+ function step(s,dt,gas){
+  const delta=s.speed*18*dt;
+  s.heading+=s.turn*dt*(1.95-.5*s.speed)*Math.min(1,s.speed*7);
+  s.x+=Math.sin(s.heading)*delta;s.z+=Math.cos(s.heading)*delta;s.travel=(s.travel||0)+delta;
+  refresh(s);
+  s.fuel=Math.max(0,s.fuel-delta*.003);s.energy=Math.max(0,s.energy-delta*.001);
+  if(s.trip)s.tripDist=s.distance-dist(s,nodes.get(s.target));
+  else if(goal&&dist(s,goal)<15)navigate(s,null);
+ }
+ return {at,dist,edges,nodes,stations,refresh,init,navigate,offer,step,nearest,around,
+ get roads(){return cache},get route(){return route},get goal(){return goal}};
+})();
+function setupMap(s,save){
+ const c=document.querySelector('#minimap'),ctx=c.getContext('2d'),box=c.parentNode;
+ let big=false,scale=1,cx,cz;
+ box.title='Ketuk untuk melihat peta kota';
+ c.onclick=e=>{
+  if(big&&!s.trip){
+   const r=c.getBoundingClientRect();
+   const p=city.nearest({x:cx+(e.clientX-r.left-r.width/2)/scale,z:cz-(e.clientY-r.top-r.height/2)/scale});
+   if(p.d<550)city.navigate(s,p);
+  }
+  big=!big;s.mapOpen=big;box.classList.toggle('big',big);s.speed=0;
+ };
+ const gas=document.querySelector('#findGas');
+ gas.onclick=()=>{
+  if(s.trip){gas.textContent='Selesaikan order';setTimeout(()=>gas.textContent='Cari SPBU',1400);return}
+  const target=city.stations.reduce((a,b)=>city.dist(a,s)<city.dist(b,s)?a:b);
+  city.navigate(s,target);gas.textContent='SPBU '+Math.round(city.dist(target,s))+' m';
+  setTimeout(()=>gas.textContent='Cari SPBU',2200);
+ };
+ let last=-100;
+ return t=>{
+  if(!s.active||t-last<90)return;last=t;
+  const w=c.clientWidth,h=c.clientHeight;
+  if(!w||!h)return;
+  if(c.width!==w*2||c.height!==h*2){c.width=w*2;c.height=h*2}
+  const g=ctx;g.setTransform(2,0,0,2,0,0);
+  g.fillStyle='#142e33';g.fillRect(0,0,w,h);
+  scale=big?Math.min(w/18500,h/8850):w/440;
+  cx=big?8850:s.x;cz=big?3920:s.z;
+  const x=p=>w/2+(p.x-cx)*scale,y=p=>h/2-(p.z-cz)*scale;
+  g.lineCap='round';g.lineJoin='round';g.beginPath();
+  for(const e of big?city.edges:city.around(s,340)){
+   g.moveTo(x(e.a),y(e.a));g.lineTo(x(e.b),y(e.b));
+  }
+  g.lineWidth=big?1.3:4;g.strokeStyle='#77939a';g.stroke();
+  if(city.goal){
+   g.beginPath();g.moveTo(x(s),y(s));
+   for(const p of city.route)g.lineTo(x(p),y(p));
+   g.lineWidth=3;g.strokeStyle='#b6fb47';g.stroke();
+   g.fillStyle='#ffca45';g.beginPath();g.arc(x(city.goal),y(city.goal),5,0,7);g.fill();
+  }
+  g.fillStyle='#ff7967';
+  for(const p of city.stations)g.fillRect(x(p)-2,y(p)-2,4,4);
+  g.save();g.translate(x(s),y(s));g.rotate(s.heading);g.fillStyle='#fff';g.beginPath();g.moveTo(0,-9);g.lineTo(7,7);g.lineTo(0,4);g.lineTo(-7,7);g.closePath();g.fill();g.restore();
+  g.fillStyle='white';g.font='bold 11px system-ui';
+  if(big){
+   g.fillText('JAKARTA TIMUR',12,22);g.fillText('BEKASI',w-65,22);
+   g.fillText(s.trip?'Ketuk untuk tutup':'Ketuk jalan untuk navigasi • Merah = SPBU',9,h-10);
+  }else g.fillText('U ↑',6,13);
+ };
+}

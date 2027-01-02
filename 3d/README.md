@@ -1,25 +1,13 @@
 # Ojol Nusantara 3D
 
-Prototype simulator driver online mobile-first, mandiri tanpa framework atau asset unduhan. Ekstrak semua file ke satu folder lalu buka `index.html` di browser modern yang mendukung WebGL.
+[Mainkan dalam layar penuh](https://zicomarchellinos.github.io/ojek-simulator-indonesia/3d/). Ketuk layar untuk mengaktifkan fullscreen dan audio. Browser harus mendukung WebGL dan Fullscreen API. Pilih Pengaturan untuk HD, suara dan musik. Gunakan joystick atau WASD. Ketuk minimap untuk memilih jalan saat tidak mengantar order. Cari SPBU menandai lokasi pengisian. Titik merah adalah akses SPBU. Buka HP untuk melihat order, rekening atau chat keluarga. Uang dan pesan hanya simulasi lokal.
 
-## Struktur
-- index.html memuat gaya dan skrip lokal sesuai urutan.
-- ui.js membangun lobi dan kontrol.
-- assets.js membuat geometri motor, pengendara, bangunan dan NPC.
-- renderer.js menggambar geometri dengan WebGL.
-- game.js mengelola input, perjalanan, ekonomi dan penyimpanan.
+## Peta dan lisensi
 
-## Cara bermain
-Tekan Mulai Main lalu dorong joystick ke atas. Ambil order dan terus melaju sampai jarak tersisa nol. SPBU berada di kiri jalan dan tombol pengisian muncul saat mendekat atau saat kehabisan bensin. Rute berjalan satu arah dengan blok kota yang berulang. Jarak dan tarif memakai skala permainan.
+Data jalan dan SPBU © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), tersedia di bawah [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Basis data turunan lengkap tersedia dalam [roads.js](./roads.js) dengan lisensi ODbL 1.0. Sumber Overpass, 2 Januari 2027. Batas selatan, barat, utara, timur adalah -6.266, 106.855, -6.195, 107.015. Filter highway mencakup trunk, primary, secondary, tertiary dan link untuk tiga jenis pertama. Titik SPBU dari amenity=fuel pada node dan pusat way.
 
-## Fitur
-- Lobby: Mulai, Setting, Tentang Aplikasi.
-- Kota 3D procedural bergaya Jakarta–Bekasi, gedung, warung, gerobak, SPBU generik, mobil, NPC pejalan kaki.
-- Joystick layar sentuh dan keyboard WASD/panah.
-- Sein kiri/kanan, klakson, rem, tombol jalan.
-- Order, tarif, perjalanan, bensin, waktu, rating, saldo, isi bensin.
-- Simpan progres otomatis via localStorage.
-- Renderer WebGL tanpa library eksternal agar paket tetap kecil.
+Array streets berisi daftar nama, daftar garis jalan dan koordinat SPBU. Elemen pertama setiap garis adalah indeks nama, lalu posisi X × 10000 + Z dalam meter. X = (lon − 106.855) × 110650 dan Z = (lat + 6.266) × 110600. Geometri dibulatkan, dipotong ke area permainan, dipilih komponen terbesar dan disederhanakan dengan toleransi 1,4 meter. Jaringan dapat dilalui dua arah. Lebar jalan, ketinggian, bangunan dan lalu lintas disimulasikan. Titik pengisian dipindahkan ke jalan terdekat. Peta untuk permainan, bukan navigasi dunia nyata.
 
-## Catatan peta
-Geometri kota adalah procedural dan bukan extract jalan OpenStreetMap. Untuk memakai data OSM di build berikutnya, cantumkan atribusi `© OpenStreetMap contributors` dan lisensi ODbL: https://www.openstreetmap.org/copyright. Jangan memakai tile publik OSM sebagai backend aplikasi tanpa mengikuti tile usage policy.
+## Model dan suara
+
+[KayKit City Builder Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) karya Kay Lousberg, CC0. Model building_A_withoutBase, building_B_withoutBase, streetlight dan car_taxi dikonversi dari OBJ dengan warna tekstur dan pencahayaan ke citykit.js. Motor dan pengendara dibuat dengan geometri JavaScript. Musik instrumental orisinal untuk lobi dan berkendara. Suara kendaraan dan notifikasi dibuat dengan Web Audio.

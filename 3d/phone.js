@@ -30,29 +30,48 @@ function installPhone(s,save,update){
  <button id="mobile" hidden>▣ HP</button>
  <div id="device" hidden><section id="phone"><header><b id="phoneTime"></b><button id="shut">Tutup ×</button></header><nav></nav><div id="screen"></div></section></div>`);
  const el=id=>document.getElementById(id),screen=el('screen');
- let tab=0,who=0;
+ let tab=-1,who=0;
  const tabs=['Order','Rekening','WhatsApp'];
  function button(parent,title,action,active=false){
   const b=document.createElement('button');b.textContent=title;b.onclick=action;
   if(active)b.className='on';parent.append(b);
  }
  function open(){
-  s.phone=true;s.speed=0;s.held=false;
+  tab=-1;s.phone=true;s.speed=0;s.held=false;
   el('device').hidden=false;
-  el('phoneTime').textContent=clock()+' WIB  ·  Simulasi';
+  el('phoneTime').textContent='SAMSUNG  ·  Simulasi';
   render();
  }
  function close(){s.phone=false;el('device').hidden=true;save()}
  el('mobile').onclick=open;el('shut').onclick=close;
  el('start').addEventListener('click',()=>el('mobile').hidden=false);
+ el('phone').insertAdjacentHTML('afterbegin','<div id="status"></div>');
+ el('phone').insertAdjacentHTML('beforeend','<div id="android"></div>');
+ button(el('android'),'Ⅲ',()=>{tab=0;render()});
+ button(el('android'),'▢',()=>{tab=-1;render()});
+ button(el('android'),'‹',()=>{if(tab===-1)close();else{tab=-1;render()}});
  function render(){
+  el('status').innerHTML='<span>'+clock()+'</span><span>▴▴  5G  ▰ 87%</span>';
+  el('phone').classList.toggle('home',tab===-1);
+  if(tab===-1){
+   screen.innerHTML='<div style="text-align:center;margin-top:6%"><small>SAMSUNG</small><h1 style="font:300 54px system-ui;margin:4px">'+clock()+'</h1>Jakarta – Bekasi</div><div class="apps"></div><center><button id="exitPhone">Simpan HP</button></center>';
+   const icons=['M12 22Q4 13 4 9a8 8 0 1 1 16 0Q20 13 12 22M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M2 8L12 2L22 8ZM5 11V19M12 11V19M19 11V19M2 22H22','M4 17A10 10 0 1 1 8 21L2 22ZM8 7Q9 15 17 16L18 13L15 12L13 13L10 10L11 8Z'];
+   tabs.forEach((title,i)=>{
+    const app=document.createElement('button');
+    app.innerHTML='<svg viewBox="0 0 24 24" style="background:'+['#17ab72','#2285ff','#25bd62'][i]+'" stroke="white" stroke-width="1.8" fill="none"><path d="'+icons[i]+'"/></svg>'+title;
+    app.onclick=()=>{tab=i;motorAudio.tone(600,.09);render()};
+    screen.querySelector('.apps').append(app);
+   });
+   el('exitPhone').onclick=close;return;
+  }
+
   const nav=document.querySelector('#phone nav');nav.replaceChildren();
   tabs.forEach((title,i)=>button(nav,title,()=>{tab=i;render()},i===tab));
   screen.replaceChildren();
   if(tab===0){
    screen.innerHTML='<b>Order saya</b><h2>'+(s.trip?'Dalam perjalanan':s.order?'Order masuk':'Menunggu order')+'</h2>';
    if(s.order||s.trip){
-    screen.insertAdjacentHTML('beforeend','<article>Penumpang · arah Bekasi<h2>'+rp(s.fare)+'</h2>'+Math.ceil((s.distance-(s.trip?s.tripDist:0))*20)+' m lagi</article>');
+    screen.insertAdjacentHTML('beforeend','<article>Penumpang · '+s.destination+'<h2>'+rp(s.fare)+'</h2>'+Math.ceil((s.distance-(s.trip?s.tripDist:0))*1)+' m lagi</article>');
     if(s.order)for(const id of ['accept','decline'])button(screen,id==='accept'?'Ambil order':'Tolak',()=>{el(id).click();save();render()},id==='accept');
    }else screen.append('Tutup HP untuk kembali mencari order.');
    button(screen,'Kembali berkendara',close);

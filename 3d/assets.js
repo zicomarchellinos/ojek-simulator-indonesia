@@ -1,29 +1,91 @@
 const colors={road:[.16,.19,.19],side:[.65,.65,.56],grass:[.31,.51,.31],white:[.9,.89,.76],yellow:[.93,.7,.24],red:[.75,.2,.13],blue:[.24,.48,.69],green:[.19,.52,.31],dark:[.08,.13,.14],concrete:[.48,.49,.43],glass:[.29,.52,.56],roof:[.36,.27,.22],skin:[.68,.42,.26],shirt:[.2,.49,.33]};
 function cube(arr,x,y,z,w,h,l,c){let x0=x-w/2,x1=x+w/2,y0=y,y1=y+h,z0=z-l/2,z1=z+l/2;let faces=[[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],[[x1,y0,z1],[x0,y0,z1],[x0,y1,z1],[x1,y1,z1]],[[x0,y0,z1],[x0,y0,z0],[x0,y1,z0],[x0,y1,z1]],[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]],[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],[[x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0]]];faces.forEach((f,i)=>{let shade=[.68,.82,.58,.72,1,.55][i];arr.push({pts:[f[0],f[1],f[2],f[0],f[2],f[3]],c:c.map(v=>v*shade)})})}
 function ring(arr,x,y,z,r,thick,c){for(let i=0;i<10;i++){let a=i*Math.PI/5,b=(i+1)*Math.PI/5;let p=[x,y+Math.cos(a)*r,z+Math.sin(a)*r],q=[x,y+Math.cos(b)*r,z+Math.sin(b)*r],p2=[x+thick,y+Math.cos(a)*r,z+Math.sin(a)*r],q2=[x+thick,y+Math.cos(b)*r,z+Math.sin(b)*r];arr.push({pts:[p,q,q2,p,q2,p2],c:c.map(v=>v*.55)});arr.push({pts:[[x-thick,y+Math.cos(a)*r,z+Math.sin(a)*r],[x-thick,y+Math.cos(b)*r,z+Math.sin(b)*r],q,p,[x-thick,y+Math.cos(b)*r,z+Math.sin(b)*r],q],c})}}
-const buildings=[];for(let z=-35;z<130;z+=11){for(let side of [-1,1]){let x=side*(8+((z*7+side*19)%13+13)%13*.32);let h=4+((z*11+side*17)%16+16)%16;let w=4+((z+side*5)%4+4)%4;let type=(Math.abs(z+side*7)%6);buildings.push({x,z,w,h,type})}}
-const people=[];for(let i=0;i<25;i++){people.push({x:(i%2?1:-1)*(4.6+(i*7%9)*.18),z:-15+i*5.6,phase:i*.7})}const cars=[];for(let i=0;i<9;i++)cars.push({x:i%2?1.1:-1.1,z:-10+i*14,phase:i*1.2});
-
-function buildScene(state,t){
-const block=Math.floor((state.z+18)/100)*100;let arr=[];cube(arr,0,-.15,state.z+38,8,.2,120,colors.road);cube(arr,-4.55,-.09,state.z+38,1.1,.12,120,colors.side);cube(arr,4.55,-.09,state.z+38,1.1,.12,120,colors.side);cube(arr,-10,-.22,state.z+38,9,.1,120,colors.grass);cube(arr,10,-.22,state.z+38,9,.1,120,colors.grass);for(let z=-18;z<92;z+=8){cube(arr,0,-.035,Math.floor(state.z/8)*8+z,.12,.03,3.2,colors.yellow)}
-// Sidewalk shops, offices, warung and fuel station.
-for(const b of buildings){let bz=Math.floor(state.z/11)*11+b.z;if(bz<state.z-24||bz>state.z+108)continue;let cc=b.type===0?colors.glass:b.type===1?colors.concrete:b.type===2?colors.roof:colors.blue;cube(arr,b.x,.05,bz,b.w,b.h,b.w,cc);if(b.type===0||b.type===3){for(let y=1.5;y<b.h;y+=2.2)cube(arr,b.x,.1+y,bz+b.w/2+.015,b.w*.72,.55,.04,colors.glass)}else {cube(arr,b.x,.08,bz+b.w*.5,b.w*1.15,1.5,.45,colors.red);cube(arr,b.x,1.65,bz+b.w*.5,b.w*1.2,.22,.5,colors.yellow)}}
-// warung and street food cart props
-cube(arr,-5,.1,block+15,2.2,2.4,2.2,colors.green);cube(arr,-5,2.5,block+15,2.7,.3,2.6,colors.red);cube(arr,-5,1.25,block+13.86,1.35,.75,.08,colors.yellow);cube(arr,5.2,.1,block+26,1.4,1.35,1.2,colors.red);cube(arr,5.2,1.5,block+26,1.7,.24,1.4,colors.yellow);ring(arr,4.6,.22,block+26,.23,.08,colors.dark);ring(arr,5.8,.22,block+26,.23,.08,colors.dark);
-// Pertamina-like generic station, no brand marks.
-cube(arr,-8,.06,block+46,5,3.7,8,colors.concrete);cube(arr,-8,3.8,block+46,5.5,.35,8.5,colors.red);cube(arr,-8,.18,block+42,1.15,1.6,1.15,colors.red);cube(arr,-8,.18,block+46,1.15,1.6,1.15,colors.red);cube(arr,-8,.18,block+50,1.15,1.6,1.15,colors.red);
-// people and cars
-people.forEach(p=>{let zz=state.z+((p.z+t*.001-state.z%140+280)%140)-10;if(zz<state.z-10||zz>state.z+70)return;let sway=Math.sin(t/500+p.phase)*.15;cube(arr,p.x+sway,.05,zz,.38,.85,.3,colors.shirt);cube(arr,p.x+sway,1,zz,.32,.35,.3,colors.skin);cube(arr,p.x+sway-.08,.1,zz,.1,.35,.12,colors.dark);cube(arr,p.x+sway+.08,.1,zz,.1,.35,.12,colors.dark)});if(!state.preview)cars.forEach(c=>{let zz=state.z+((c.z+t*(c.x>0?-.007:.005)-state.z%126+12600000)%126)-10;if(zz<state.z-10||zz>state.z+75)return;let x=c.x+Math.sin(t/1500+c.phase)*.25;cube(arr,x,.15,zz,1.45,.7,2.6,c.phase%2?colors.blue:colors.red);cube(arr,x,.8,zz-.05,1.12,.48,1.25,colors.glass);ring(arr,x-.55,.2,zz-0.8,.2,.12,colors.dark);ring(arr,x+.55,.2,zz-0.8,.2,.12,colors.dark);ring(arr,x-.55,.2,zz+.8,.2,.12,colors.dark);ring(arr,x+.55,.2,zz+.8,.2,.12,colors.dark)});
-rider(arr,state,t);
-for(const side of [-1,1]){
- const x=side*5.4;
- for(let i=0;i<4;i++){
-  const z=Math.floor(state.z/18)*18+i*18+7;
-  cube(arr,x,0,z,.28,3,.28,colors.roof);
-  cube(arr,x,2.6,z,2.1,2.2,2.1,colors.green);
- }
+function model(out,id,p,scale,angle){
+ const [verts,palette,faces]=kit[id],u=Math.cos(angle)*scale,v=Math.sin(angle)*scale;
+ const points=verts.map(([x,y,z])=>[p.x+x*u+z*v,y*scale-.035,p.z+z*u-x*v]);
+ for(const [i,a,b,c,d] of faces)out.push({pts:d==null?[points[a],points[b],points[c]]:[points[a],points[b],points[c],points[a],points[c],points[d]],c:palette[i]});
 }
-cube(arr,4.5,0,block+25,.46,1.3,.4,colors.blue);
-cube(arr,4.5,1.3,block+25,.36,.4,.35,colors.skin);
-return arr;
+function strip(out,e,t,end,offset,w,h,c){
+ const v=(l,x)=>{const p=city.at(e,l,x);return [p.x,h,p.z]};
+ const a=v(t,offset-w),b=v(t,offset+w),d=v(end,offset-w),f=v(end,offset+w);
+ out.push({pts:[a,b,d,b,d,f],c});
+}
+let scenery=[],anchor,actors=[];
+function rebuild(s){
+ const arr=[],plots=[],lamps=[],hd=s.quality==='high';
+ actors=[];anchor={x:s.x,z:s.z,quality:s.quality};
+ cube(arr,s.x,-.26,s.z,600,.12,600,[.4,.57,.36]);
+ const list=city.around(s,175);
+ for(const e of list){
+  let angle=Math.atan2(e.dx,e.dz);
+  strip(arr,e,-4,e.len+4,0,7,-.11,[.65,.66,.63]);
+  strip(arr,e,-3.4,e.len+3.4,0,5.7,-.05,[.26,.28,.31]);
+  for(let t=2;t<e.len-2;t+=7)strip(arr,e,t,Math.min(t+3,e.len),0,.085,-.025,[1,.87,.49]);
+  for(const side of [-1,1]){
+   strip(arr,e,0,e.len,side*5.31,.075,-.028,colors.white);
+   for(let i=0;i<e.len;i+=16){
+    const l=Math.min(i+8,e.len*.98),p=city.at(e,l,side*15),k=(e.i*17+i+side+1)%13;
+    const d=city.dist(p,s);if(d>155)continue;
+    if(l>6&&side===1&&i%48===0&&d<83){
+     const lamp=city.at(e,l,6.35);
+     if(city.nearest(lamp,list).d>5.9&&lamps.every(a=>city.dist(a,lamp)>16)){
+      lamps.push(lamp);model(arr,2,lamp,6,angle);
+     }
+    }
+    if(plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
+    plots.push(p);
+    const q=city.at(e,l,side*7.6);
+    strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
+    if(k<4&&d<(hd?100:65))model(arr,k%2,p,8,angle-side*Math.PI/2);
+    else if(k===5||k===8){
+     cube(arr,p.x,0,p.z,7,3.4,7,[.95,.77,.46]);
+     cube(arr,p.x,3.4,p.z,8,.45,8,colors.red);
+     cube(arr,q.x,0,q.z,1.6,1.1,1.25,colors.yellow);
+     cube(arr,q.x,1.93,q.z,2,.18,1.7,colors.red);
+     cube(arr,q.x,.95,q.z,.09,1,.09,colors.dark);
+     cube(arr,q.x+.61,0,q.z+.9,.43,1.3,.36,colors.green);
+     cube(arr,q.x+.61,1.3,q.z+.9,.32,.37,.32,colors.skin);
+    }else{
+     const height=6+k*2.7;
+     cube(arr,p.x,-.2,p.z,10,height,10,[[.64,.74,.82],[.85,.78,.67],[.46,.64,.73]][k%3]);
+     for(let y=2;y<height-1;y+=3.3)cube(arr,p.x,y,p.z,10.1,1.43,10.1,[.23,.4,.51]);
+     cube(arr,p.x,height-.2,p.z,6,1.45,5,colors.concrete);
+    }
+    if(k%2===0&&city.nearest(q,list).d>7){
+     cube(arr,q.x,0,q.z,.37,3,.37,colors.roof);
+     cube(arr,q.x,2.7,q.z,3.7,2.5,3.7,[.18,.53,.28]);
+     cube(arr,q.x,5,q.z,2.6,1.3,2.6,[.35,.68,.27]);
+    }
+   }
+  }
+  if(e.len>22)actors.push(e);
+ }
+ for(const station of city.stations)if(city.dist(station,s)<155){
+  const p=city.at(station.e,station.t,-9);
+  cube(arr,p.x,3.9,p.z,6,.48,6,[.95,.14,.12]);
+  cube(arr,p.x,3.52,p.z,6,.38,6,colors.white);
+  cube(arr,p.x,0,p.z,.54,3.6,.54,colors.white);
+  cube(arr,p.x,0,p.z,1.5,1.6,1.5,colors.red);
+ }
+ scenery=arr;
+}
+function buildScene(s,t){
+ if(!anchor||city.dist(anchor,s)>22||anchor.quality!==s.quality)rebuild(s);
+ const out=scenery.slice();
+ let cars=0;
+ if(!s.preview)for(const e of actors){
+  const l=(t*.006+e.i*7)%e.len,p=city.at(e,l,-2.65);
+  if(city.dist(s,p)<60&&city.dist(s,p)>6&&cars++<3)model(out,3,p,4.2,Math.atan2(e.dx,e.dz));
+  const q=city.at(e,(t*.0013+e.i*3)%e.len,6.1);
+  if(city.dist(q,s)<55){
+   cube(out,q.x,.62,q.z,.43,.74,.33,e.i%2?colors.blue:colors.red);
+   cube(out,q.x,1.36,q.z,.33,.35,.32,colors.skin);
+   for(const side of [-1,1])cube(out,q.x+.12*side,0,q.z+side*.14*Math.sin(t*.009),.16,.7,.18,colors.dark);
+  }
+ }
+ if(city.goal&&city.dist(s,city.goal)<100)cube(out,city.goal.x,0,city.goal.z,.52,9,.52,[.58,1,.16]);
+ cube(out,s.x,-.047,s.z,.83,.009,1.17,[.1,.14,.15]);
+ rider(out,s,t);
+ return out;
 }
