@@ -28,6 +28,8 @@ function extendCity(names,paths,pumps){
  // Jalur simulasi, ditambahkan setelah ruas kota agar ID lama tetap stabil.
  for(const [x,z,name] of gates)street('Tol GT '+name,[x,z],[x,-70],[x,-170],...(x===2868?[[2880,-200],[2910,-220]]:[[x,-220]]));
  street('Tol Jakarta–Cikampek',[2910,-220],[9828,-220],[15522,-220],[17900,-220],[17945,-205],[17960,-170],[17945,-135],[17900,-120],[17855,-135],[17840,-170],[17855,-205],[17900,-220]);
+ street('Tol Rest Area Bekasi',[9828,-220],[9860,-262],[9940,-262],[9960,-236],[9940,-228],[9860,-228],[9828,-220]);
+ pumps.push([9880,-262]);
  pumps.push([-570,4900],[-1080,4200]);
 }
 const city=(()=>{
@@ -120,6 +122,7 @@ const city=(()=>{
   s.heading+=s.yawRate*dt;
   s.x+=Math.sin(s.heading)*delta;s.z+=Math.cos(s.heading)*delta;
   refresh(s);
+  tol37.step(s,dt,startX,startZ);
   const moved=Math.hypot(s.x-startX,s.z-startZ);
   s.travel=(s.travel||0)+moved;
   if(!s.reverse&&!s.trip&&!s.order&&!s.returning&&s.speed>.07)s.searchMeters+=moved;
@@ -145,23 +148,7 @@ function setupMap(s,save){
   };
   panel.append(b);
  }
- const tollButtons=[];
- for(const [x,z,name] of [...gates,[17900,-120,'Cikampek']]){
-  const b=document.createElement('button');
-  b.textContent='GT '+name;
-  b.style.cssText='background:#164e85;color:white;border:1px solid #81caff;border-radius:12px;padding:7px;font:bold 12px system-ui';
-  b.onclick=()=>{
-   if(!canToll(s)||s.ped||s.indoor)return;
-   s.returning=false;
-   if(s.explore&&x===2868){
-    city.navigate(s,null);
-    Object.assign(s,{x:2871,z:-21,heading:Math.PI,chase:Math.PI,speed:0,yawRate:0});
-    city.refresh(s);save();
-   }else city.navigate(s,city.nearest({x,z:z<0?z:-70}));
-   big=s.mapOpen=false;box.classList.remove('big');
-  };
-  panel.append(b);tollButtons.push(b);
- }
+ const tollPanel=tol37.menu(s,panel,()=>{big=s.mapOpen=false;box.classList.remove('big')});
  panel.style.display='none';box.append(panel);
  box.title='Ketuk untuk melihat peta kota';
  c.onclick=e=>{
@@ -195,10 +182,7 @@ function setupMap(s,save){
    g.moveTo(x(e.a),y(e.a));g.lineTo(x(e.b),y(e.b));
   }
   g.lineWidth=big?1.3:4;g.strokeStyle='#77939a';g.stroke();
-  if(big){
-   for(const b of tollButtons)b.hidden=!canToll(s)||!!s.ped||!!s.indoor;
-   tollButtons[0].textContent=s.explore?'Pindah ke GT Jakarta':'GT Jakarta';
-  }
+  tollPanel(big);
   g.beginPath();
   for(const e of big?city.edges:city.roads)if(e.toll){g.moveTo(x(e.a),y(e.a));g.lineTo(x(e.b),y(e.b))}
   g.strokeStyle='#49c8ff';g.lineWidth=big?3:6;g.stroke();

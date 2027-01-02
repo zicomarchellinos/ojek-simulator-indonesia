@@ -137,6 +137,7 @@ function buildScene(s,t){
  if(curb!==s.frontStop){s.frontStop=curb;s.frontage=curb?.kind?curbPoint(curb,12.5):null;anchor=null}
  if(!anchor||city.dist(anchor,s)>22||anchor.quality!==s.quality)rebuild(s);
  const out=[];
+ if(s.active)tol37.paint(out,s);
  if(s.active)drawDelivery(out,s,t);
  if(s.active){traffic.paint(out,s);urbanActors(out,s,t)}
  let count=0;
@@ -258,6 +259,7 @@ function expressway(arr,e){
   for(let t=2;t<e.len;t+=8)strip(arr,e,t,Math.min(t+4,e.len),side*4,.1,-.02,colors.white);
   if(e.dx===1&&e.a.z===-220){
    const m=city.at(e,e.len/2,side*9);
+   if(m.x>9800&&m.x<10000)continue;
    if(![9828,15522,17900].some(x=>Math.abs(x-m.x)<28))
     cube(arr,m.x,0,m.z,e.len,.7,.38,colors.concrete);
    const h=3+e.i%6;

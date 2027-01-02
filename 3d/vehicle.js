@@ -27,10 +27,13 @@ function garage(s,save,update){
  .carMode #cockpit{display:none}
  #wheelDash{position:absolute;bottom:0;left:0;width:100%;height:22%;pointer-events:none;display:none;background:linear-gradient(transparent 18%,#14202a 20%,#060d14)}
  .carMode:not(.menu):not(.walking):not(.inside):not(.handover):not(.preview) #cockpit:not([hidden])~#wheelDash{display:block}
- #wheelDash svg{display:block;margin:auto;width:200px;max-width:55vw}
+ #wheelDash:before{content:"";position:absolute;inset:19% 0 auto;height:5px;background:linear-gradient(90deg,#324651,#83c6b4,#324651);box-shadow:0 4px 15px #000}
+ #gear37{position:absolute;left:26%;top:30%;color:#b8ffed;background:#08141c;border:2px solid #344954;padding:6px;border-radius:9px;font:bold clamp(10px,1.6vw,16px) monospace}
+ #wheelDash:after{content:"";position:absolute;right:23%;top:33%;width:12%;height:22%;background:repeating-linear-gradient(#071016 0 4px,#49575e 4px 6px);border:3px solid #304450;border-radius:6px}
+ #wheelDash svg{position:relative;display:block;margin:auto;width:200px;max-width:55vw}
  @media(max-height:480px){#showroom:not(.hidden){grid-template-columns:auto 1fr auto;align-items:center;padding:8px;gap:9px}#garageTypes{grid-column:auto}#showroom small{font-size:10px}#garageTypes button{padding:7px}}
  </style><div id="garageTypes"><button id="pickBike">Motor</button><button id="pickCar">Mobil MPV</button></div>`);
- $('cockpit').insertAdjacentHTML('afterend','<div id="wheelDash"><svg viewBox="0 0 200 200"><g fill="none" stroke="#455862" stroke-width="15"><circle cx="100" cy="100" r="88"/><path d="M13 85L100 103 187 85M100 103V188"/></g><circle cx="100" cy="100" r="33" fill="#152532"/></svg></div>');
+ $('cockpit').insertAdjacentHTML('afterend','<div id="wheelDash"><span id="gear37"></span><svg viewBox="0 0 200 200"><g fill="none" stroke="#455862" stroke-width="15"><circle cx="100" cy="100" r="88"/><path d="M13 85L100 103 187 85M100 103V188"/></g><circle cx="100" cy="100" r="33" fill="#152532"/></svg></div>');
  function paint(){
   const car=s.vehicle==='car',locked=!!(s.job||s.trip||s.order||s.fueling);
   document.querySelector('.game').classList.toggle('carMode',car);
