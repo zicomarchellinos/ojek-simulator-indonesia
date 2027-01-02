@@ -55,10 +55,10 @@ document.body.insertAdjacentHTML('beforeend',`
  #phone #status{padding:4px 18px}#phone #android button{padding:1px 20px}
 }
 </style>
-<div id="gate"><div class="eyebrow">JAKARTA TIMUR • BEKASI</div><h1>OJOL<br><strong>NUSANTARA</strong></h1><p id="gateInfo">v2.3 · Simulator 3D · Layar penuh</p><button id="enter">KETUK UNTUK MASUK ▶</button></div>`);
+<div id="gate"><div class="eyebrow">JAKARTA TIMUR • BEKASI</div><h1>OJOL<br><strong>NUSANTARA</strong></h1><p id="gateInfo">v2.5 · Simulator 3D · Layar penuh</p><button id="enter">KETUK UNTUK MASUK ▶</button></div>`);
 document.querySelector('.game').classList.add('menu');
 byId('lobby').querySelector('h1').innerHTML='OJOL<br><strong>NUSANTARA</strong>';
-byId('lobby').querySelector('p').textContent='Jakarta Timur  /  Bekasi    •    Open World';
+byId('lobby').querySelector('p').textContent='Jakarta Timur  /  Bekasi    •    Hidup sebagai driver';
 byId('start').textContent='▶  MULAI MAIN';
 byId('openSettings').textContent='PENGATURAN';
 byId('openAbout').textContent='TENTANG';

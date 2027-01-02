@@ -33,7 +33,7 @@ function rebuild(s){
       lamps.push(lamp);model(arr,2,lamp,6,angle);
      }
     }
-    if(plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
+    if(city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
@@ -68,6 +68,7 @@ function rebuild(s){
   cube(arr,p.x,0,p.z,.54,3.6,.54,colors.white);
   cube(arr,p.x,0,p.z,1.5,1.6,1.5,colors.red);
  }
+ if(city.dist(s,city.house)<150)exterior(arr);
  scenery=arr;
 }
 function buildScene(s,t){
@@ -82,7 +83,17 @@ function buildScene(s,t){
    for(const side of [-1,1])cube(out,q.x+.12*side,0,q.z+side*.14*Math.sin(t*.009),.16,.7,.18,colors.dark);
   }
  }
- if(!s.exchange&&city.goal&&city.dist(s,city.goal)<100)cube(out,city.goal.x,0,city.goal.z,.52,9,.52,[.58,1,.16]);
+ if(!s.exchange&&city.goal&&city.dist(s,city.goal)<100){
+  const {x,z}=city.goal;
+  cube(out,x,2.15,z,.23,4,.23,[.58,1,.16]);
+  cube(out,x,.005,z,1.15,.02,1.15,[.46,.89,.2]);
+  if(s.trip&&s.job.phase==='pickup'&&s.job.kind===0){
+   for(const d of [-1,1])cube(out,x+.103*d,.05,z,.14,.69,.21,colors.dark);
+   cube(out,x,.74,z,.46,.6,.36,[.98,.49,.13]);
+   cube(out,x,1.34,z,.35,.38,.35,colors.skin);
+   cube(out,x,1.6,z,.4,.22,.42,colors.white);
+  }
+ }
  cube(out,s.x,-.047,s.z,.83,.009,1.17,[.1,.14,.15]);
  if(!s.active||!s.fps||s.exchange)rider(out,s,t);
  out.staticFaces=scenery;

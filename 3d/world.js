@@ -6,8 +6,14 @@ const city=(()=>{
   if(!nodes.has(id))nodes.set(id,{id,x:Math.floor(id/10000),z:id%10000,links:[]});
   return nodes.get(id);
  }
+ let nextId=-1;
  for(const row of paths)for(let i=2;i<row.length;i++){
-  const a=point(row[i-1]),b=point(row[i]),len=dist(a,b);
+  const first=point(row[i-1]),end=point(row[i]),parts=Math.ceil(dist(first,end)/34);
+  let a=first;
+  for(let j=1;j<=parts;j++){
+  const b=j===parts?end:{id:nextId--,x:first.x+(end.x-first.x)*j/parts,z:first.z+(end.z-first.z)*j/parts,links:[]};
+  if(j!==parts)nodes.set(b.id,b);
+  const len=dist(a,b);
   if(!len)continue;
   const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
   const e={a,b,len,dx,dz,name:names[row[0]],i:edges.length};
@@ -16,6 +22,8 @@ const city=(()=>{
    const f=Math.min(len,k*28),key=Math.floor((a.x+dx*f)/80)*1000+Math.floor((a.z+dz*f)/80);
    if(!bins.has(key))bins.set(key,new Set());
    bins.get(key).add(e);
+  }
+  a=b;
   }
  }
  function around(p,r=110){
@@ -37,7 +45,7 @@ const city=(()=>{
   return best;
  }
  const stations=pumps.map(([x,z])=>{const n=nearest({x,z},around({x,z},320));return {...n,site:{x,z}}}).filter(p=>p.d<300);
- const junctions=[...nodes.values()].filter(n=>n.links.length>=3);
+ const house=nearest({x:2330,z:3776});
  let route=[],goal=null,cache=[],center={x:-500,z:-500};
  function navigate(s,target){
   goal=target;route=[];
@@ -72,15 +80,18 @@ const city=(()=>{
   if(s.trip&&nodes.has(s.target))navigate(s,nodes.get(s.target));else s.trip=false;
  }
  function step(s,dt,gas){
-  const delta=s.speed*18*dt;
+  const startX=s.x,startZ=s.z,delta=s.speed*18*dt;
   s.heading+=s.yawRate*dt;
-  s.x+=Math.sin(s.heading)*delta;s.z+=Math.cos(s.heading)*delta;s.travel=(s.travel||0)+delta;
+  s.x+=Math.sin(s.heading)*delta;s.z+=Math.cos(s.heading)*delta;
   refresh(s);
+  const moved=Math.hypot(s.x-startX,s.z-startZ);
+  s.travel=(s.travel||0)+moved;
+  if(!s.trip&&!s.order&&!s.returning&&s.speed>.07)s.searchMeters+=moved;
   s.fuel=Math.max(0,s.fuel-delta*.003);s.energy=Math.max(0,s.energy-delta*.001);
   if(s.trip)s.tripDist=s.distance-dist(s,nodes.get(s.target));
   else if(goal&&dist(s,goal)<15)navigate(s,null);
  }
- return {at,dist,edges,nodes,stations,refresh,init,navigate,step,nearest,around,
+ return {house,at,dist,edges,nodes,stations,refresh,init,navigate,step,nearest,around,
  get roads(){return cache},get route(){return route},get goal(){return goal}};
 })();
 function setupMap(s,save){
@@ -130,6 +141,7 @@ function setupMap(s,save){
   }
   g.fillStyle='#ff7967';
   for(const p of city.stations)g.fillRect(x(p)-2,y(p)-2,4,4);
+  g.fillStyle='#ffd089';g.font='bold 16px system-ui';g.fillText('⌂',x(city.house)-6,y(city.house)-6);
   g.save();g.translate(x(s),y(s));g.rotate(s.heading);g.fillStyle='#fff';g.beginPath();g.moveTo(0,-9);g.lineTo(7,7);g.lineTo(0,4);g.lineTo(-7,7);g.closePath();g.fill();g.restore();
   g.fillStyle='white';g.font='bold 11px system-ui';
   if(big){

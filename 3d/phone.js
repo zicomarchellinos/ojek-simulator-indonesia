@@ -133,7 +133,7 @@ function installPhone(s,save,update){
     screen.append(card);
     if(s.order)for(const id of ['accept','decline'])button(screen,id==='accept'?'Ambil order':'Tolak',()=>{el(id).click();render()},id==='accept');
     if(s.trip)button(screen,'Lihat rute',()=>{close();el('minimap').click()},true);
-   }else screen.append('Tutup HP untuk mencari order berikutnya.');
+   }else screen.append('Berkendara 60–100 m untuk mencari order sekitar.');
    button(screen,'Kembali berkendara',close);
   }else if(tab===1){
    screen.innerHTML='<b>Saldo game</b><h2>'+rp(s.cash)+'</h2>Kirim uang ke keluarga<div id="contacts"></div><h3>Mutasi terakhir</h3>';
@@ -175,7 +175,7 @@ function installPhone(s,save,update){
    screen.textContent='Kirim '+rp(n)+' kepada '+names[who]+'? Sisa saldo '+rp(s.cash-n)+'. ';
    button(screen,'Konfirmasi',()=>{
     if(n>s.cash)return;
-    s.cash-=n;record('Kirim ke '+names[who],-n);
+    s.cash-=n;if(s.life)s.life.bond=Math.min(100,s.life.bond+3);record('Kirim ke '+names[who],-n);
     pair('Uang terkirim · '+rp(n),who?'Makasih, Ayah! Uangnya sudah masuk.':'Sudah masuk, Yah. Terima kasih!');
     update();tab=2;render();
    },true);
