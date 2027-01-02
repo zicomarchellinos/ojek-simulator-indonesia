@@ -6,32 +6,37 @@ function installOrders(s,save,update,toast,record){
  const places=['Titik jemput','Warung Sari','Loket kirim'];
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  const street=p=>city.nearest(p,city.around(p,55)).e.name||'Simpang '+(p.x>9600?'Bekasi':'Jakarta Timur');
- function nearby(start,min,max){
-  // Pilih di jaringan terhubung dengan batas jarak perjalanan.
-  const seen=new Map([[start,0]]),pending=[start],pool=[];
+ function nearby(start,min,max,heading){
+  const costs=new Map([[start,0]]),pending=[start],pool=[];
   while(pending.length){
-   const node=pending.shift();
+   pending.sort((a,b)=>costs.get(b)-costs.get(a));
+   const node=pending.pop(),length=costs.get(node);
+   if(length>=min&&city.dist(start,node)>=min*.8)pool.push(node);
    for(const [next,len] of node.links){
-    const cost=seen.get(node)+len;
-    if(cost>max||seen.has(next))continue;
-    seen.set(next,cost);pending.push(next);
-    if(city.dist(start,next)>=min)pool.push(next);
+    const cost=length+len;
+    if(cost>max||cost>=(costs.get(next)??Infinity))continue;
+    costs.set(next,cost);
+    if(!pending.includes(next))pending.push(next);
    }
   }
-  if(pool.length)return pick(pool);
-  // Di ujung ruas panjang, pilih simpul terdekat di luar radius minimum.
-  let best=null,range=Infinity;
-  for(const p of city.nodes.values()){
-   const d=city.dist(start,p);
-   if(d>=min&&d<range){best=p;range=d}
-  }
-  return best;
+  const forward=pool.filter(p=>(p.x-start.x)*Math.sin(heading)+(p.z-start.z)*Math.cos(heading)>0);
+  const node=pick(forward.length?forward:pool);
+  return node&&{node,meters:Math.round(costs.get(node))};
  }
+ function resetSearch(){
+  s.searchMeters=0;s.searchGoal=60+Math.floor(Math.random()*41);
+ }
+ resetSearch();
  function offer(){
-  const k=s.nextType||0;s.nextType=(k+1)%3;
-  const a=nearby(s.road.node,40,185),b=nearby(a,230,730);
+  if(s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
+  const first=nearby(s.road.node,51,85,s.heading);
+  if(!first)return;
+  const a=first.node,second=nearby(a,120,235,Math.atan2(a.x-s.x,a.z-s.z));
+  if(!second)return;
+  const b=second.node,k=s.nextType||0;s.nextType=(k+1)%3;
+  const pickup=Math.round(city.dist(s,s.road.node))+first.meters;
   const fare=[8000,9500,10500][k]+Math.round(city.dist(a,b)/25)*100;
-  s.job={kind:k,type:types[k],detail:pick(goods[k]),from:a.id,to:b.id,origin:places[k]+' · '+street(a),end:street(b),fare,phase:'offer'};
+  s.job={pickup,leg:second.meters,kind:k,type:types[k],detail:pick(goods[k]),from:a.id,to:b.id,origin:places[k]+' · '+street(a),end:street(b),fare,phase:'offer'};
   s.order=true;s.fare=fare;paint();motorAudio.tone(740,.32);save();
  }
  function routeTo(id){
@@ -46,7 +51,7 @@ function installOrders(s,save,update,toast,record){
   if(!j)return;
   el('ordertype').textContent=j.type+' · '+j.detail;
   el('fare').textContent=money(j.fare);
-  el('route').textContent=j.origin+' → '+j.end;
+  el('route').textContent=(j.pickup?j.pickup+' m jemput · '+j.leg+' m antar · ':'')+j.origin+' → '+j.end;
   if(s.trip)hint();
  }
  function accept(){
@@ -55,7 +60,7 @@ function installOrders(s,save,update,toast,record){
   routeTo(s.job.from);paint();save();toast('Ikuti rute hijau dan berhenti di titik ambil');
  }
  function clear(){
-  s.job=null;s.trip=s.order=false;s.lastOrder=Date.now();s.tripDist=0;
+  resetSearch();s.job=null;s.trip=s.order=false;s.lastOrder=Date.now();s.tripDist=0;
   city.navigate(s,null);paint();save();
  }
  el('accept').onclick=accept;
@@ -80,6 +85,7 @@ function installOrders(s,save,update,toast,record){
   hint();
  };
  function tick(dt){
+  if(s.order&&city.dist(s,city.nodes.get(s.job.from))>105){clear();toast('Titik ambil terlewat. Mencari order dekat…');return}
   if(!s.trip)return;
   const j=s.job;
   if(s.exchange){

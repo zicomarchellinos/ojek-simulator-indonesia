@@ -10,7 +10,7 @@ function createRenderer(gl, canvas) {
   attach(gl.VERTEX_SHADER, `
     attribute vec3 position, tint;
     uniform vec3 camera;
-    uniform vec3 lens; uniform float aspect; uniform vec2 axis; varying highp vec3 world;
+    uniform vec3 weather; uniform vec3 lens; uniform float aspect; uniform vec2 axis; varying highp vec3 world;
     varying lowp vec3 color;
     void main(){
       vec3 p=position-camera;
@@ -19,13 +19,30 @@ function createRenderer(gl, canvas) {
       float y=p.y*lens.x+p.z*lens.y;
       float z=p.z*lens.x-p.y*lens.y;
       gl_Position=vec4(p.x*lens.z/aspect,y*lens.z,z*1.003-.32,z);
-      color=mix(tint,vec3(.69,.84,.9),smoothstep(12.,85.,z));
+      float day=weather.x, wet=weather.y, cloud=weather.z;
+      vec3 ambient=mix(vec3(.24,.32,.51),vec3(1.,.99,.96),day)*(1.-cloud*.22);
+      vec3 lit=tint*ambient;
+      float glow=smoothstep(.78,1.,max(tint.r,tint.g));
+      lit=mix(lit,tint,glow*(1.-day)*.88);
+      if(position.y>1. && tint.b>tint.r*1.55 && tint.b<.55 && tint.r>.1){
+        float windowLit=step(.4,fract(position.x*.16+position.z*.12+floor(position.y)*.21));
+        lit=mix(lit,vec3(1.,.72,.38),windowLit*(1.-day)*.61);
+      }
+      vec3 fog=mix(vec3(.10,.15,.25),mix(vec3(.77,.89,.95),vec3(.5,.61,.69),cloud),day);
+      color=mix(lit,fog,smoothstep(14.,90.-wet*35.,z));
     }`);
   attach(gl.FRAGMENT_SHADER, `
-    precision highp float; varying highp vec3 world;
+    precision highp float; uniform highp vec3 weather; uniform highp vec3 camera; uniform highp vec2 axis; varying highp vec3 world;
     varying lowp vec3 color;
     void main(){vec3 col=color;
       if(abs(world.y+.05)<.002){
+        vec2 ray=world.xz-camera.xz;
+        float forward=dot(ray,axis);
+        float lateral=abs(dot(ray,vec2(axis.y,-axis.x)));
+        float beam=(1.-smoothstep(.45,1.,lateral/(.75+max(0.,forward)*.28)))*smoothstep(.2,4.,forward)*(1.-smoothstep(8.,28.,forward));
+        col+=vec3(.31,.28,.19)*beam*(1.-weather.x);
+        float puddle=smoothstep(.18,.9,sin(world.x*.9+world.z*.46)*cos(world.z*1.4));
+        col=mix(col,col*.67+vec3(.15,.21,.28)*(.32+puddle),weather.y);
         vec2 uv=floor(world.xz*18.);
         col+=(fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.545)-.5)*.049;
       }
@@ -37,6 +54,7 @@ function createRenderer(gl, canvas) {
   gl.enable(gl.DEPTH_TEST);
   const axis=gl.getUniformLocation(program,'axis');const camera=gl.getUniformLocation(program,'camera');
   const aspect=gl.getUniformLocation(program,'aspect');
+  const climate=gl.getUniformLocation(program,"weather");
   const lens=gl.getUniformLocation(program,'lens');
   const bg=gl.createBuffer(),moving=gl.createBuffer();
   const pos=gl.getAttribLocation(program,'position'),tint=gl.getAttribLocation(program,'tint');
@@ -73,6 +91,13 @@ function createRenderer(gl, canvas) {
     gl.uniform3f(lens,Math.cos(pitch),Math.sin(pitch),fp?Math.min(1.48,aspectRatio*1.89):1.65-.09*speed);
     gl.uniform2f(axis,dx,dz);
     gl.uniform3f(camera,state.x-dx*distance+dz*offset,height,state.z-dz*distance-dx*offset);
+    if(state.indoor&&state.active){
+      gl.uniform2f(axis,0,1);
+      gl.uniform3f(lens,.89,.456,1.55);
+      const back=Math.max(6.65,5.52/aspectRatio);
+      gl.uniform3f(camera,0,.9+back*.512,-back);
+      gl.uniform3f(climate,1,0,0);
+    }else gl.uniform3f(climate,state.sun,state.wet,state.cloud);
     bind(bg);
     if(lastScene!==faces.staticFaces){
       lastScene=faces.staticFaces;

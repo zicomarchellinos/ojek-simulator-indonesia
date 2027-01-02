@@ -1,4 +1,4 @@
-# Ojol Nusantara 3D v2.3
+# Ojol Nusantara 3D v2.5
 
 [Mainkan dalam layar penuh](https://zicomarchellinos.github.io/ojek-simulator-indonesia/3d/). Ketuk layar untuk mengaktifkan fullscreen dan audio. Browser harus mendukung WebGL dan Fullscreen API. Pilih Pengaturan untuk HD, suara dan musik. Gunakan joystick atau WASD. Ketuk minimap untuk memilih jalan saat tidak mengantar order. Cari SPBU menandai lokasi pengisian. Titik merah adalah akses SPBU. Buka HP untuk melihat order, rekening atau chat keluarga. Uang dan pesan hanya simulasi lokal.
 
@@ -26,3 +26,11 @@ Mode Ringan membatasi resolusi, jarak gambar, dan jumlah NPC serta menargetkan 3
 Buka HP dengan tombol HP. Geser layar kunci ke atas atau ketuk tombol buka. Geser ke bawah di beranda untuk panel cepat. Aplikasi Driver menampilkan tawaran dan rute, Rekening mencatat pembayaran, dan WhatsApp menyimpan percakapan simulasi. Gunakan tombol aplikasi terbaru, beranda dan kembali pada bilah bawah.
 
 Order bergantian antara penumpang, makanan, dan paket. Ambil order, ikuti garis hijau, lalu berhenti dalam radius 15 meter. Tekan tombol tindakan untuk memulai penjemputan atau pengambilan. Ikuti rute kedua dan berhenti lagi untuk menyelesaikan pengantaran. Kamera otomatis berpindah ke samping motor selama animasi dan kembali ke mode semula sesudahnya. Tarif masuk setelah serah terima. Lokasi usaha dan pelanggan bersifat fiktif.
+
+## v2.4 dan v2.5
+
+Jalankan motor untuk mencari order. Setiap pencarian memerlukan 60–100 meter perjalanan dan ruas yang cocok. Posisi saat penawaran menentukan titik ambil terdekat lewat jaringan jalan, sekitar 35–105 meter, dengan tujuan kedua 120–235 meter dari titik ambil. Tawaran lama dilepas jika titik ambil sudah terlewat lebih dari 105 meter sebelum diterima. Berhenti dalam radius 15 meter lalu tekan tombol naik atau ambil. Jarak pada HUD adalah jarak lurus, sedangkan garis hijau mengikuti jalan.
+
+Tekan Pulang untuk menuju rumah di dekat posisi awal. Saat sudah dekat, berhenti dan tekan Masuk rumah. Gunakan joystick atau WASD di dalam rumah. Ngobrol, bermain bersama anak, belanja makanan, membayar listrik dan air atau tidur. Tombol Kondisi di luar rumah menyediakan minum, makan dan istirahat. Kebutuhan rendah mengurangi kemampuan motor melaju cepat. Tagihan harian dibayar manual dari uang simulasi. Kemajuan tersimpan di peramban.
+
+Satu detik bermain memajukan waktu tiga menit. Langit, cahaya sekitar, sorot lampu, hujan, suara air dan kondisi aspal mengikuti waktu simulasi, bukan cuaca aktual. Kurangi kecepatan lebih awal saat jalan basah.

@@ -36,8 +36,8 @@ function installDrive(s,save){
  <div class="driving" id="dash"><div class="scale"><i id="rpm"></i></div><b id="digits">00</b> <small>km/j</small><span id="odo">TRIP 0,0 km</span></div>
  <button class="driving" id="cameraMode" aria-label="Ganti kamera"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v14H2Z"/><circle cx="12" cy="14" r="4"/></svg><span id="viewName"></span></button>
  <div class="driving" id="signalInfo" hidden><i></i><span id="lightText"></span></div>`);
- root.querySelector('.eyebrow').textContent='V2.3   /   SIMULATOR DRIVER';
- el('about').querySelector('p').textContent='v2.3 • Tahan GAS lalu arahkan joystick. Gunakan REM sebelum berbelok. Ketuk ikon kamera atau tekan C untuk beralih antara posisi pengemudi (FPS) dan belakang motor (TPS). Titik biru pada minimap adalah kendaraan. Lampu simpang mengikuti waktu simulasi.';
+ root.querySelector('.eyebrow').textContent='V2.5   /   SIMULATOR DRIVER';
+ el('about').querySelector('p').textContent='v2.5 • Tahan GAS lalu arahkan joystick. Gunakan REM sebelum berbelok. Ketuk ikon kamera atau tekan C untuk beralih antara posisi pengemudi (FPS) dan belakang motor (TPS). Titik biru pada minimap adalah kendaraan. Lampu simpang mengikuti waktu simulasi.';
  Object.assign(s,{lean:0,wheel:0,yawRate:0,suspension:0,chase:s.heading,travel:s.travel||0});
  function camera(){
   el('viewName').textContent=s.fps?'FPS':'TPS';
@@ -47,7 +47,7 @@ function installDrive(s,save){
  function toggle(){s.fps=!s.fps;camera();save()}
  camera();
  el('cameraMode').onclick=toggle;
- addEventListener('keydown',e=>{if(s.active&&!s.exchange&&!s.phone&&!s.mapOpen&&!e.repeat&&e.code==='KeyC')toggle()});
+ addEventListener('keydown',e=>{if(s.active&&!s.indoor&&!s.exchange&&!s.phone&&!s.mapOpen&&!e.repeat&&e.code==='KeyC')toggle()});
  const gas=el('rideBtn');
  gas.onpointerdown=e=>{gas.setPointerCapture(e.pointerId);s.throttle=true};
  gas.onlostpointercapture=()=>s.throttle=false;
@@ -74,7 +74,8 @@ function installDrive(s,save){
   s.braking=!!(brake||input<-.14);
   const v=s.speed*18;
   const drag=.47+.0045*v*v;
-  const accel=s.braking?-7.6:throttle*4.45*(1-.55*s.speed)-drag;
+  const traction=1-.24*s.wet;
+  const accel=s.braking?-7.6*traction:throttle*4.45*(1-.55*s.speed)*traction-drag-(s.tired&&s.speed>.55?3:0);
   s.speed=Math.min(1,Math.max(0,(v+dt*accel)/18));
   if(s.fuel<=0&&s.speed<.01)s.speed=0;
   s.turn=smooth(s.turn,Math.abs(steer)<.065?0:steer,steer?7:10);
