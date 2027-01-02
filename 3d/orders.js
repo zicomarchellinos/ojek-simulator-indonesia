@@ -13,7 +13,7 @@ function installOrders(s,save,update,toast,record){
    pending.sort((a,b)=>costs.get(b)-costs.get(a));
    const node=pending.pop(),length=costs.get(node);
    if(length>=min&&city.dist(start,node)>=min*.8)pool.push(node);
-   for(const [next,len] of node.links){
+   for(const [next,len,toll] of node.links){if(toll)continue;
     const cost=length+len;
     if(cost>max||cost>=(costs.get(next)??Infinity))continue;
     costs.set(next,cost);prev.set(next,node);
@@ -39,7 +39,7 @@ function installOrders(s,save,update,toast,record){
  }
  resetSearch();
  function offer(){
-  if(s.offline||s.reverse||city.goal?.site&&city.goal?.name||s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
+  if(s.explore||s.road?.e?.toll||s.offline||s.reverse||city.goal?.site&&city.goal?.name||s.returning||s.indoor||s.speed<.07||s.searchMeters<s.searchGoal)return;
   const first=nearby(s.road.node,51,85,s.heading);
   if(!first)return;
   const a=first.node,k=s.nextType||0,second=nearby(a,128,235,Math.atan2(a.x-s.x,a.z-s.z),k);

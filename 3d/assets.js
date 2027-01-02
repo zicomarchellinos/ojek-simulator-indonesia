@@ -59,6 +59,7 @@ function rebuild(s){
  const list=city.around(s,[94,125,155,182][lod]);
  let complex=0,props=0;
  for(const e of list){
+  if(e.toll){expressway(arr,e);continue}
   let angle=Math.atan2(e.dx,e.dz);
   strip(arr,e,-4,e.len+4,0,7,-.11,[.65,.66,.63]);
   strip(arr,e,-3.4,e.len+3.4,0,5.7,-.05,[.26,.28,.31]);
@@ -216,4 +217,61 @@ function shopSign(out,p,word,h,w,bg){
    }
   }
  });
+}
+
+// Papan dua muka. Huruf berupa bidang kecil tanpa tekstur eksternal.
+const tolFont={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',G:'34553',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'57775',O:'25552',P:'65644',R:'65655',S:'34216',T:'72222',U:'55552',V:'55552',Y:'55222','>':'42124','<':'12421'};
+function gantry(out,x,z,east,label,back,gate=false){
+ const first=out.length;
+ const white=[1,1,1],metal=[.64,.72,.77],green=[.015,.44,.28];
+ const part=(u,y,v,w,h,d,c)=>east?cube(out,x+v,y,z-u,d,h,w,c):cube(out,x-u,y,z-v,w,h,d,c);
+ for(const side of [-1,1]){
+  part(side*8.65,0,0,.36,6.4,.36,metal);
+  if(gate){
+   part(side*8.6,0,0,1,2.5,3,colors.blue);
+   part(side*8.6,1,0,1.1,1,3.1,colors.glass);
+   part(side*4,3.7,0,.8,.24,.8,[.1,1,.35]);
+  }
+ }
+ if(gate)part(0,4,0,19,.42,6,colors.yellow);
+ part(0,4.42,0,17.9,2.4,.08,white);
+ part(0,4.52,0,17.7,2.2,.55,green);
+ for(const dir of [1,-1]){
+  const str=dir===1?label:back,size=Math.min(.35,16.7/(str.length*4));
+  const pt=(i,j)=>{const u=dir*(i-str.length*2+.5)*size,y=5.62+(2.5-j)*size,v=-dir*.52;return east?[x+v,y,z-u]:[x-u,y,z-v]};
+  [...str].forEach((ch,i)=>[...(tolFont[ch]||'')].forEach((row,j)=>{
+   for(let k=0;k<3;k++)if(row&(4>>k)){
+    const a=i*4+k,b=pt(a,j),c=pt(a+1,j),d=pt(a,j+1),f=pt(a+1,j+1);
+    out.push({pts:[b,c,d,c,d,f],c:white});
+   }
+  }));
+ }
+ for(let i=first;i<out.length;i++)out[i].sign=true;
+}
+ 
+function expressway(arr,e){
+ strip(arr,e,-2,e.len+2,0,9,-.09,colors.concrete);
+ strip(arr,e,-1,e.len+1,0,8.3,-.04,[.22,.25,.28]);
+ strip(arr,e,0,e.len,0,.13,-.02,colors.yellow);
+ for(const side of [-1,1]){
+  strip(arr,e,0,e.len,side*7.95,.09,-.02,colors.white);
+  for(let t=2;t<e.len;t+=8)strip(arr,e,t,Math.min(t+4,e.len),side*4,.1,-.02,colors.white);
+  if(e.dx===1&&e.a.z===-220){
+   const m=city.at(e,e.len/2,side*9);
+   if(![9828,15522,17900].some(x=>Math.abs(x-m.x)<28))
+    cube(arr,m.x,0,m.z,e.len,.7,.38,colors.concrete);
+   const h=3+e.i%6;
+   cube(arr,m.x,0,m.z+side*13,.45,3,.45,colors.roof);
+   cube(arr,m.x,2,m.z+side*13,5,h,5,colors.green);
+   cube(arr,m.x,0,m.z+side*48,21,h*2,18,e.i%2?colors.side:colors.glass);
+  }
+ }
+ if(e.a.z===-70)gantry(arr,e.a.x,-70,false,'TOL JAKARTA CIKAMPEK','KELUAR '+e.name.slice(7).toUpperCase(),true);
+ if(e.a.x===17900&&e.a.z===-120)gantry(arr,17900,-120,true,'GT CIKAMPEK','GT CIKAMPEK',true);
+ if(e.dx===1&&e.a.z===-220){
+  const x=e.a.x;
+  const exit=gates.find(([a])=>a-x>40&&a-x<75),rev=gates.find(([a])=>x-a>40&&x-a<75);
+  if(exit||rev||e.i%10===0||x===2910)
+   gantry(arr,x,-220,true,exit?'< '+exit[2].toUpperCase():'CIKAMPEK',rev?rev[2].toUpperCase()+' >':'JAKARTA');
+ }
 }

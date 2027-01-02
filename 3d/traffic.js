@@ -11,7 +11,7 @@ const traffic=(()=>{
  }
  const cells=new Map();
  for(const [p,ways] of lanes){
-  if(ways.length<3)continue;
+  if(ways.some(l=>l.e.toll)||ways.length<3)continue;
   const key=Math.floor(p.x/65)*1000+Math.floor(p.z/65);
   if(cells.has(key))continue;
   if(!ways.some(a=>ways.some(b=>Math.abs(a.x*b.z-a.z*b.x)>.63)))continue;
@@ -40,7 +40,7 @@ const traffic=(()=>{
    const l=lanes.get((i+serial)%2?e.a:e.b).find(a=>a.e===e);
    const t=5+Math.random()*(l.len-10),p=position(l,t);
    if(dist(p,s)<(time<1?11:43)||dist(p,s)>102||fleet.some(c=>dist(c,p)<11))continue;
-   const type=serial%4;
+   const type=serial%(e.toll?3:4);
    fleet.push({...p,l,t,type,id:serial++,speed:3,max:[8,10,7,11][type],angle:Math.atan2(l.x,l.z)});
   }
  }
@@ -71,6 +71,7 @@ const traffic=(()=>{
   c.speed+=Math.max(-5*dt,Math.min(2.3*dt,goal-c.speed));
   c.t+=Math.min(gap,c.speed*dt);
   while(c.t>=c.l.len){c.t-=c.l.len;c.l=choose(c.l,c.id)}
+  if(c.l.e.toll&&c.type===3)c.type=0;
   const q=position(c.l,c.t),factor=1-Math.exp(-dt*10);
   c.x+=(q.x-c.x)*factor;c.z+=(q.z-c.z)*factor;
   const diff=Math.atan2(c.l.x,c.l.z)-c.angle;

@@ -229,13 +229,13 @@ if(abs(surface.y)<.25&&world.y>3.5&&closeUp>0.&&dist>4.){
   function upload(faces,usage){
     if(data.length<faces.length*54)data=new Float32Array(faces.length*72);
     let n=0;
-    for(const {pts,c} of faces){
+    for(const {pts,c,sign} of faces){
       const [a,b,d]=pts,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],ex=d[0]-a[0],ey=d[1]-a[1],ez=d[2]-a[2];
       const x=dy*ez-dz*ey,y=dz*ex-dx*ez,z=dx*ey-dy*ex,len=Math.hypot(x,y,z)||1;
       for(const p of pts){
         
         data[n++]=p[0]; data[n++]=p[1]; data[n++]=p[2];
-        data[n++]=c[0]; data[n++]=c[1]; data[n++]=c[2];data[n++]=x/len;data[n++]=Math.abs(y)/len;data[n++]=z/len;
+        data[n++]=c[0]; data[n++]=c[1]; data[n++]=c[2];data[n++]=x/len;data[n++]=sign?1:Math.abs(y)/len;data[n++]=z/len;
       }
     }
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,n),usage);

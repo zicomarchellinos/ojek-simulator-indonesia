@@ -8,7 +8,7 @@ function quoteFare(vehicle,kind,leg,direct){
  return price.base[kind]+Math.round((vehicle==='car'?leg:direct)/25)*price.step;
 }
 function changeVehicle(s,next){
- if(s.order||s.trip||s.job||s.ped||s.fueling||s.exchange||!tariffs[next])return false;
+ if(s.explore||s.road?.e?.toll||s.order||s.trip||s.job||s.ped||s.fueling||s.exchange||!tariffs[next])return false;
  if(s.vehicle===next)return true;
  s.fleet[s.vehicle]={fuel:s.fuel,damage:s.damage};
  const data=s.fleet[next]||{fuel:82,damage:0};
@@ -36,6 +36,8 @@ function garage(s,save,update){
   document.querySelector('.game').classList.toggle('carMode',car);
   $('pickCar').setAttribute('aria-pressed',String(car));$('pickBike').setAttribute('aria-pressed',String(!car));
   $('pickCar').disabled=$('pickBike').disabled=locked;
+  $('pickBike').disabled=locked||s.explore||!!s.road?.e?.toll;
+  $('pickBike').textContent=s.explore?'Khusus MPV':s.road?.e?.toll?'Keluar tol dulu':'Motor';
   $('getOff').textContent=car?'Keluar mobil':'Turun motor';
   const fmt=n=>'Rp'+n.toLocaleString('id-ID');
   const fare=tariffs[s.vehicle];

@@ -114,8 +114,20 @@ function installApps(s,screen,show,close,button,save,record,update,media,rp,cloc
     card(String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · '+forecastAt(m));
    }
   }else if(tab===8){
-   card('Musik perjalanan','h2');
+   card('Radio Jakarta','h2');
+   card('Stasiun simulasi · Musik bawaan','small');
+   add('98.5 • Kota FM',()=>{media.music(3);show(8)},media.current()===3);
+   const volume=document.createElement('input');
+   volume.type='range';volume.min=0;volume.max=100;volume.value=(s.radioVolume??.22)*100;
+   volume.setAttribute('aria-label','Volume musik');volume.style.width='100%';
+   volume.oninput=()=>media.volume(volume.value/100);
+   screen.append(volume);
    ['Suasana lobi','Jalan Nusantara'].forEach((title,i)=>add(title,()=>{media.music(i);show(8)},media.current()===i));
+   if(media.title())add(media.title(),()=>{media.music(2);show(8)},media.current()===2);
+   add('Pilih lagu dari perangkat',()=>{
+    const input=document.createElement('input');input.type='file';input.accept='audio/*';
+    input.onchange=()=>{media.file(input.files[0]);show(8)};input.click();
+   });
    add('Jeda musik',()=>{media.music(-1);show(8)});
   }else if(tab===9){
    if(s.vehicle==='car')return card('Aksesori hanya tersedia untuk motor. Ganti kendaraan di Garasi.');
