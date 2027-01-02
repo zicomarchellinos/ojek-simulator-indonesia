@@ -1,4 +1,5 @@
 function human(out,p,t,shirt,role,walk=0,heading=Math.PI,size=1,base=.05,far=false,talk=false){
+ if(!far&&typeof role==="number"){citizenRig(out,p,t,heading,walk,0,talk,shirt,size,base-.05);return}
  rider(out,{talk,human:true,active:true,x:p.x,z:p.z,heading,lean:0,speed:0,turn:0,dive:0,shirt,role,walk,size,base,far},t);
 }
 // Model lokal. Sumbu Z ke depan, Y ke atas. Sudut dalam radian.

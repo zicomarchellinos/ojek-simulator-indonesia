@@ -40,8 +40,8 @@ const houseScene=(()=>{
  box(-2.7,.89,-1.7,.24,.12,.24,[.99,.61,.14]);
  box(3.04,0,-1.95,.55,.57,.55,coral);
  for(const d of [-1,1])box(3.04+d*.14,.42,-1.95,.26,1+d*.22,.37,mint);
- function person(out,x,z,scale,shirt,role,t,walk,talk=false){
-  human(out,{x,z},t,shirt,role,walk,Math.PI,scale,.13,false,talk);
+ function person(out,x,z,scale,shirt,role,t,walk,talk=false,angle=Math.PI){
+  human(out,{x,z},t,shirt,role,walk,angle,scale,.13,false,talk);
  }
  return (s,t)=>{
   const out=[],u=s.walker;
@@ -49,7 +49,7 @@ const houseScene=(()=>{
   person(out,-1.14+.17*Math.sin(t*.00085),.64,1,[.66,.36,.63],1,t,0,!s.chatChild&&t<s.talkUntil);
   person(out,1.17+.46*Math.sin(t*.0012),.44,.68,[1,.66,.05],2,t,.45,s.chatChild&&t<s.talkUntil);
   const chatting=t<(s.talkUntil||0);
-  person(out,u.x,u.z,1,mint,0,t,u.moving);
+  person(out,u.x,u.z,1,mint,0,t,u.moving,false,u.heading??Math.PI);
   if(chatting){
    const x=s.chatChild?1.17+.46*Math.sin(t*.0012):-1.14+.17*Math.sin(t*.00085);
    const y=s.chatChild?1.42:2.02;
@@ -187,7 +187,7 @@ function installLife(s,save,update,toast,record){
  action('rest',30,()=>{s.energy=clamp(s.energy+29);return 'Rehat selesai.'});
  if(s.indoor)arrive();
  return {advance,paint,walk(dt,x,z){
-  const u=s.walker;u.moving=Math.min(1,Math.hypot(x,z));
+  const u=s.walker;if(Math.hypot(x,z)>.1)u.heading=Math.atan2(x,z);u.moving=Math.min(1,Math.hypot(x,z));
   u.x=Math.min(2.22,Math.max(-2.02,u.x+dt*2.6*x));
   u.z=Math.min(u.x>1.25 ? .44:1.96,Math.max(-2.36,u.z+dt*2.6*z));
  }};

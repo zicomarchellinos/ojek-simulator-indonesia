@@ -32,7 +32,7 @@ const traffic=(()=>{
   return options[(id+l.to.id)%4===0?options.length-1:0];
  }
  function populate(s){
-  const cap=s.quality==='low'?8:14;
+  const cap=({low:7,medium:10,high:14,ultra:18})[s.quality]||8;
   const options=city.roads.filter(e=>e.len>16&&city.nearest(s,[e]).d<90);
   if(!options.length)return;
   for(let i=0;i<32&&fleet.length<cap;i++){
@@ -131,7 +131,8 @@ const traffic=(()=>{
    }
   }
   for(const c of fleet){
-   if(dist(c,s)>80)continue;
+   const range=dist(c,s);
+   if(range>({low:45,medium:60,high:80,ultra:99})[s.quality])continue;
    const sn=Math.sin(c.angle),cs=Math.cos(c.angle);
    function part(x,y,z,w,h,d,color){
     const start=out.length;
@@ -140,7 +141,15 @@ const traffic=(()=>{
      const a=p[0],b=p[2];p[0]=c.x+(a+x)*cs+(b+z)*sn;p[2]=c.z+(b+z)*cs-(a+x)*sn;
     }
    }
+   if(range>(s.quality==='low'?24:44)){
+    const bike=c.type===3;
+    part(0,.1,0,bike?.48:1.87,bike?.78:1,bike?1.4:4,colors.blue);
+    part(0,1,0,bike?.39:1.68,.53,bike?.4:2,colors.glass);
+    if(s.sun<.65)part(0,.55,bike?.75:2.06,bike?.25:1.3,.15,.12,[1,.89,.58]);
+    continue;
+   }
    if(s.sun<.65){
+    if(c.type===3)part(0,.69,.78,.22,.19,.12,[1,.94,.62]);
     for(const x of [-.58,.58])if(c.type!==3)part(x,.59,2.06,.37,.17,.11,[1,.96,.7]);
    }
    if(c.type===3){
