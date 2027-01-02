@@ -41,20 +41,7 @@ const houseScene=(()=>{
  box(3.04,0,-1.95,.55,.57,.55,coral);
  for(const d of [-1,1])box(3.04+d*.14,.42,-1.95,.26,1+d*.22,.37,mint);
  function person(out,x,z,scale,shirt,role,t,walk){
-  const wave=Math.sin(t*.004+role),bob=.014*wave,step=walk*.12*Math.sin(t*.015);
-  function part(a,y,c,w,h,l,col){cube(out,x+a*scale,y*scale+.08,z+c*scale,w*scale,h*scale,l*scale,col)}
-  for(const d of [-1,1]){
-   part(d*.114,.055,d*step,.18,.59,.22,navy);
-   part(d*.114,0,d*step-.047,.194,.09,.32,hair);
-   part(d*.289,.79+bob,d*step,.124,.39,.216,shirt);
-   part(d*.289,.63+bob+(role&&d===1 ? .07*wave:0),d*step-.04,.115,.21,.15,skin);
-  }
-  part(0,.58+bob,0,.48,.64,.32,shirt);
-  part(0,1.22+bob,0,.398,.4,.385,skin);
-  part(0,1.56+bob,.01,.43,.143,.407,role===1?shirt:hair);
-  if(role===1)for(const d of [-1,1])part(.214*d,1.17+bob,0,.078,.44,.44,shirt);
-  for(const d of [-1,1])part(d*.09,1.41+bob,-.202,.043,.049,.036,hair);
-  part(0,1.318+bob,-.203,.09,.019,.031,coral);
+  human(out,{x,z},t,shirt,role,walk,Math.PI,scale,.13);
  }
  return (s,t)=>{
   const out=[],u=s.walker;
@@ -198,3 +185,4 @@ function installLife(s,save,update,toast,record){
   u.z=Math.min(u.x>1.25 ? .44:1.96,Math.max(-2.36,u.z+dt*2.6*z));
  }};
 }
+

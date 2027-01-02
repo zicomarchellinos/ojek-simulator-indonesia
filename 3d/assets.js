@@ -79,7 +79,7 @@ function rebuild(s){
       lamps.push(lamp);model(arr,2,lamp,6,angle);
      }
     }
-    if(jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
+    if(stalls.some(a=>city.dist(a,p)<12)||jakarta.some(j=>city.dist(j.site,p)<32)||city.dist(p,{x:2330,z:3788})<12||plots.some(a=>city.dist(a,p)<13)||city.nearest(p,list).d<13)continue;
     plots.push(p);
     const q=city.at(e,l,side*7.6);
     strip(arr,e,l-6,l+8,side*14,6.8,-.104,[.28,.34,.32]);
@@ -93,8 +93,7 @@ function rebuild(s){
      cube(arr,q.x,0,q.z,1.6,1.1,1.25,colors.yellow);
      cube(arr,q.x,1.93,q.z,2,.18,1.7,colors.red);
      cube(arr,q.x,.95,q.z,.09,1,.09,colors.dark);
-     cube(arr,q.x+.61,0,q.z+.9,.43,1.3,.36,colors.green);
-     cube(arr,q.x+.61,1.3,q.z+.9,.32,.37,.32,colors.skin);
+     human(arr,{x:q.x+.61,z:q.z+.9},0,colors.green,3,0,Math.PI,1,.05,true);
     }else{
      const height=6+k*2.7;
      cube(arr,p.x,-.2,p.z,10,height,10,[[.64,.74,.82],[.85,.78,.67],[.46,.64,.73]][k%3]);
@@ -126,19 +125,19 @@ function rebuild(s){
   cube(arr,p.x,0,p.z,1.5,1.6,1.5,colors.red);
  }
  if(city.dist(s,city.house)<150)exterior(arr);
- drawJakarta(arr,s);
+ drawStalls(arr,s);drawJakarta(arr,s);
  scenery=arr;
 }
 function buildScene(s,t){
  if(!anchor||city.dist(anchor,s)>22||anchor.quality!==s.quality)rebuild(s);
  const out=[];
  if(s.active)traffic.paint(out,s);
+ let count=0;
  if(!s.preview)for(const e of actors){
   const q=city.at(e,(t*.0013+e.i*3)%e.len,6.1);
   if(city.dist(q,s)<55){
-   cube(out,q.x,.62,q.z,.43,.74,.33,e.i%2?colors.blue:colors.red);
-   cube(out,q.x,1.36,q.z,.33,.35,.32,colors.skin);
-   for(const side of [-1,1])cube(out,q.x+.12*side,0,q.z+side*.14*Math.sin(t*.009),.16,.7,.18,colors.dark);
+   if(city.dist(q,s)<(s.quality==='low'?23:38)&&count++<(s.quality==='low'?4:9))
+    human(out,q,t,e.i%2?colors.blue:colors.red,3,1,Math.atan2(e.dx,e.dz),1,.05,city.dist(q,s)>12);
   }
  }
  if(!s.exchange&&city.goal&&city.dist(s,city.goal)<100){
@@ -146,15 +145,16 @@ function buildScene(s,t){
   cube(out,x,2.15,z,.23,4,.23,[.58,1,.16]);
   cube(out,x,.005,z,1.15,.02,1.15,[.46,.89,.2]);
   if(s.trip&&s.job.phase==='pickup'&&s.job.kind===0){
-   for(const d of [-1,1])cube(out,x+.103*d,.05,z,.14,.69,.21,colors.dark);
-   cube(out,x,.74,z,.46,.6,.36,[.98,.49,.13]);
-   cube(out,x,1.34,z,.35,.38,.35,colors.skin);
-   cube(out,x,1.6,z,.4,.22,.42,colors.white);
+   human(out,{x:x+1,z},t,[.98,.49,.13],'passenger',0,Math.atan2(s.x-x,s.z-z));
   }
  }
  shadow(out,s,.57,1.04,s.heading);
  if(!s.preview&&s.active)for(const c of traffic.cars)if(city.dist(s,c)<48)shadow(out,c,c.type===3 ? .5:1,c.type===3?1:2.03,c.angle);
- if(!s.active||!s.fps||s.exchange)rider(out,s,t);
+ if(s.ped&&s.active){
+  rider(out,{...s,parked:true,turn:0,lean:0,wheel:0},t);
+  shadow(out,s.ped,.32,.32,0);
+  human(out,s.ped,t,[.02,.72,.35],'driver',s.ped.walk,s.ped.heading);
+ }else if(!s.active||!s.fps||s.exchange)rider(out,s,t);
  out.staticFaces=scenery;
  return out;
 }

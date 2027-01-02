@@ -136,7 +136,7 @@ function installPhone(s,save,update){
    }else screen.append('Berkendara 60–100 m untuk mencari order sekitar.');
    button(screen,'Kembali berkendara',close);
   }else if(tab===1){
-   screen.innerHTML='<b>Saldo game</b><h2>'+rp(s.cash)+'</h2>Kirim uang ke keluarga<div id="contacts"></div><h3>Mutasi terakhir</h3>';
+   screen.innerHTML='<b>Rekening</b><h2>'+rp(s.cash)+'</h2>Tunai '+rp(s.wallet||0)+'<br>Kirim uang ke keluarga<div id="contacts"></div><h3>Mutasi terakhir</h3>';
    names.forEach((n,i)=>button(el('contacts'),n,()=>{who=i;transfer()}));
    if(!bank.history.length)screen.append('Belum ada transaksi.');
    for(const h of bank.history){
@@ -185,3 +185,4 @@ function installPhone(s,save,update){
  }
  return record;
 }
+

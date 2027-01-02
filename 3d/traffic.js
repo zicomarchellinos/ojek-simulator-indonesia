@@ -132,8 +132,7 @@ const traffic=(()=>{
    if(c.type===3){
     for(const z of [-.55,.55])part(0,0,z,.15,.48,.49,colors.dark);
     part(0,.35,0,.43,.43,1.48,colors.blue);
-    part(0,.77,0,.51,.59,.35,colors.green);
-    part(0,1.36,.04,.35,.36,.37,colors.dark);
+    human(out,c,0,colors.green,'bike',0,c.angle,1,-.08,true);
     part(0,.57,-.75,.22,.1,.045,[1,.1,.07]);
     continue;
    }
